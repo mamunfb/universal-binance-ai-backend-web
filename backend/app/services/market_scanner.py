@@ -43,7 +43,7 @@ async def scan_spot_markets(
             "source": "Binance Spot public REST API", "market": "SPOT",
             "quote_asset_filter": quote, "total_available_pairs": 0,
             "eligible_symbols": 0, "scanned_symbols": 0, "matched_symbols": 0,
-            "failed_symbols": 0, "error": str(exc), "results": [],
+            "failed_symbols": 0, "error_code": "UPSTREAM_UNAVAILABLE", "error": str(exc), "results": [],
             "unique_coin_count": 0, "unique_coins": [],
         }
 

@@ -406,6 +406,57 @@ async def research_phase_two(
         "candidate_selection_allowed": False, "trading_enabled": False,
     }
 
+
+@app.get("/api/v1/research/phase-3", tags=["research"])
+async def research_phase_three(
+    symbols: str = Query(default="BTC,ETH", min_length=1, max_length=1000),
+    hours: int = Query(default=72, ge=1, le=720),
+    limit: int = Query(default=100, ge=1, le=500),
+) -> dict:
+    """Verify news and apply transparent catalyst triage rules without forecasting."""
+    phase_two = await research_phase_two(symbols=symbols, hours=hours, limit=limit)
+    phase_status = phase_two.get("phase_status", "FAILED")
+    if phase_status == "BLOCKED":
+        analyzed: list[dict[str, Any]] = []
+    else:
+        analyzed = analyze_catalysts(phase_two.get("items", []))
+    direction_counts = {
+        label: sum(1 for item in analyzed if item.get("catalyst", {}).get("direction") == label)
+        for label in ("BULLISH", "BEARISH", "MIXED", "UNKNOWN")
+    }
+    verification_counts = {
+        label: sum(1 for item in analyzed if item.get("verification_status") == label)
+        for label in ("CONFIRMED", "PARTIALLY_CONFIRMED", "UNVERIFIED", "EXPIRED", "FALSE")
+    }
+    return {
+        "phase_number": 3,
+        "phase_name": PHASE_NAMES[2],
+        "phase_status": phase_status,
+        "generated_at_utc": datetime.now(timezone.utc).isoformat(),
+        "requested_symbols": phase_two.get("requested_symbols", []),
+        "source_urls": phase_two.get("source_urls", []),
+        "configured_source_count": phase_two.get("configured_source_count", 0),
+        "successful_source_count": phase_two.get("successful_source_count", 0),
+        "failed_source_count": phase_two.get("failed_source_count", 0),
+        "raw_item_count": phase_two.get("raw_item_count", 0),
+        "unique_url_count": phase_two.get("unique_url_count", 0),
+        "analyzed_item_count": len(analyzed),
+        "verification_status_counts": verification_counts,
+        "direction_counts": direction_counts,
+        "eligible_for_signal_review_count": sum(
+            1 for item in analyzed if item.get("catalyst", {}).get("eligible_for_signal_review") is True
+        ),
+        "items": analyzed,
+        "candidate_selection_allowed": False,
+        "trading_enabled": False,
+        "method": "Keyword-rule catalyst triage combined with configured-source corroboration status.",
+        "limitations": [
+            "Catalyst labels are heuristic triage, not price forecasts, probabilities, causality, or expected returns.",
+            "CONFIRMED is an automated cross-source corroboration status, not proof that every claim is true.",
+            "No BUY, WAIT, NO TRADE, or ranked candidate decision is produced by Phase 3.",
+        ],
+    }
+
 @app.get("/api/v1/news/catalysts", tags=["news"])
 async def news_catalysts(
     symbols: str = "BTC,ETH",

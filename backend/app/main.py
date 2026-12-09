@@ -1165,7 +1165,7 @@ async def research_run_all(
         # values when the handler is invoked directly by this orchestrator.
         (2, lambda: research_phase_two(symbols=symbol, hours=72, limit=100)),
         (3, lambda: research_phase_three(symbols=symbol, hours=72, limit=100)),
-        (4, lambda: research_phase_four(mode=mode)),
+        (4, lambda: research_phase_four(mode=mode, symbols=symbol, hours=72)),
         (5, lambda: research_phase_five()),
         (6, lambda: research_phase_six(mode=mode, symbols=symbol)),
         (7, lambda: research_phase_seven(mode=mode, symbols=symbol)),

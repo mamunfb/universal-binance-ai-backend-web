@@ -40,6 +40,24 @@ def test_run_all_never_publishes_board_or_decision_when_phase_incomplete(monkeyp
     assert payload["decision"] is None
     assert payload["probability_status"] == "NOT_ESTABLISHED"
 
+
+def test_run_all_legacy_partial_preview_continues_after_incomplete(monkeypatch):
+    async def incomplete_phase_one(**kwargs):
+        return {"phase_status": "INCOMPLETE", "data_readiness": "UPSTREAM"}
+
+    async def blocked_phase_two(**kwargs):
+        return {"phase_status": "BLOCKED", "data_readiness": "NO_NEWS_SOURCES"}
+
+    monkeypatch.setattr(main, "research_phase_one", incomplete_phase_one)
+    monkeypatch.setattr(main, "research_phase_two", blocked_phase_two)
+    payload = client.get("/api/v1/research/run-all?mode=spot&allow_partial=true").json()
+    assert payload["allow_partial"] is True
+    assert payload["executed_phase_count"] == 2
+    assert payload["stopped_at_phase"] == 2
+    assert payload["phase_results"][0]["phase_status"] == "INCOMPLETE"
+    assert payload["candidate_board"] == []
+    assert payload["final_ranking_allowed"] is False
+
 def test_run_all_passes_route_defaults_to_phase_one_callable(monkeypatch):
     received = {}
 

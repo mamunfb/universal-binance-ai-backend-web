@@ -1152,8 +1152,9 @@ async def research_phase_twenty(
 async def research_run_all(
     mode: Literal["spot", "futures"] = "spot",
     symbol: str = "BTCUSDT",
+    allow_partial: bool = Query(default=False),
 ) -> dict:
-    """Run the ordered research gates serially and stop on the first unusable phase."""
+    """Run ordered research gates, with an explicit legacy partial-preview option."""
     generated_at = datetime.now(timezone.utc).isoformat()
     phase_results: list[dict[str, Any]] = []
     calls = [
@@ -1213,20 +1214,22 @@ async def research_run_all(
                 "coverage_summary": coverage_summary,
             },
         })
-        if status in {"BLOCKED", "FAILED", "INCOMPLETE"}:
+        if status in {"BLOCKED", "FAILED"} or (status == "INCOMPLETE" and not allow_partial):
             stopped_at_phase = number
             break
     completed = len(phase_results) == 20 and all(item["phase_status"] == "COMPLETED" for item in phase_results)
     return {
         "run_status": "COMPLETED" if completed else "STOPPED",
         "generated_at_utc": generated_at, "mode": mode, "symbol": symbol.upper(),
+        "allow_partial": allow_partial,
         "executed_phase_count": len(phase_results), "stopped_at_phase": stopped_at_phase,
         "phase_results": phase_results,
         "candidate_board": [], "candidate_selection_allowed": False,
         "final_ranking_allowed": False, "trading_enabled": False,
         "probability_status": "NOT_ESTABLISHED", "report": None, "decision": None,
         "limitations": [
-            "The orchestrator executes phases serially and stops at the first BLOCKED, FAILED, or INCOMPLETE result.",
+            "Default mode executes phases serially and stops at the first BLOCKED, FAILED, or INCOMPLETE result.",
+            "allow_partial=true is a legacy preview only; it may continue after INCOMPLETE phases but never unlocks the final board.",
             "This endpoint is read-only and does not populate the rank 1-25 board, produce a report, or create a trading decision.",
             "Partial or blocked evidence is never converted into a candidate, probability, ranking, BUY, WAIT, NO TRADE, or trading instruction.",
         ],

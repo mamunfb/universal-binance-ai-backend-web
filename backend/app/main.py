@@ -69,6 +69,7 @@ from app.services.wallet_attribution import load_wallet_registry, annotate_walle
 from app.services.cross_chain_wallets import parse_chain_rpc_configs, cross_chain_native_wallet_snapshot
 from app.services.cross_chain_tokens import parse_chain_token_configs, cross_chain_erc20_snapshot
 from app.services.cross_chain_smart_money import cross_chain_verified_wallet_flows
+from app.services.research_contract import research_modes
 
 liquidation_store = LiquidationStore(settings.liquidation_database_path)
 liquidation_collector = LiquidationCollector(liquidation_store)
@@ -1189,6 +1190,12 @@ async def research_preflight() -> dict:
         "trading_enabled": False,
         "api_credentials_required": False,
     }
+
+
+@app.get("/api/v1/research/modes", tags=["research"])
+async def research_mode_contract() -> dict:
+    """Return the Spot/Futures rules and ordered 20-phase run contract."""
+    return research_modes()
 
 
 @app.get("/api/v1/research/phase-readiness", tags=["research"])

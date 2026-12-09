@@ -6,22 +6,45 @@ import httpx
 class BinanceSpotProvider:
     """Small async client for Binance Spot public market-data endpoints."""
 
+    _PUBLIC_FALLBACK_BASE_URLS = (
+        "https://api1.binance.com",
+        "https://api2.binance.com",
+        "https://api3.binance.com",
+    )
+
     def __init__(self, base_url: str, timeout_seconds: float = 15.0) -> None:
         self.base_url = base_url.rstrip("/")
+        self.base_urls = [self.base_url]
+        if self.base_url == "https://api.binance.com":
+            self.base_urls.extend(self._PUBLIC_FALLBACK_BASE_URLS)
         self.timeout_seconds = timeout_seconds
 
     async def _get(
         self, path: str, params: dict[str, Any] | None = None
     ) -> Any:
         timeout = httpx.Timeout(self.timeout_seconds)
-        async with httpx.AsyncClient(
-            base_url=self.base_url,
-            timeout=timeout,
-            headers={"User-Agent": "universal-binance-ai-backend/0.1.0"},
-        ) as client:
-            response = await client.get(path, params=params)
-            response.raise_for_status()
-            return response.json()
+        last_error: Exception | None = None
+        for base_url in self.base_urls:
+            try:
+                async with httpx.AsyncClient(
+                    base_url=base_url,
+                    timeout=timeout,
+                    headers={"User-Agent": "universal-binance-ai-backend/0.1.0"},
+                ) as client:
+                    response = await client.get(path, params=params)
+                    response.raise_for_status()
+                    return response.json()
+            except httpx.HTTPStatusError as exc:
+                last_error = exc
+                status_code = exc.response.status_code
+                if status_code not in {418, 429, 500, 502, 503, 504}:
+                    raise
+            except httpx.RequestError as exc:
+                last_error = exc
+
+        if last_error is not None:
+            raise last_error
+        raise RuntimeError("Binance request failed without a response")
 
     async def price_ticker(self, symbol: str) -> dict[str, Any]:
         if not symbol or not symbol.strip():

@@ -466,7 +466,7 @@ async def research_phase_four(
     hours: int = Query(default=72, ge=1, le=720),
 ) -> dict:
     """Build an initial evidence-aware candidate pool; never a final ranking."""
-    phase_one = await research_phase_one(mode=mode)
+    phase_one = await research_phase_one(mode=mode, min_quote_volume=0.0, perpetual_only=False)
     phase_three = await research_phase_three(symbols=symbols, hours=hours)
     statuses = {phase_one.get("phase_status"), phase_three.get("phase_status")}
     if "BLOCKED" in statuses:

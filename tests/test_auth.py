@@ -124,7 +124,8 @@ def test_password_hash_round_trip():
 def test_tampered_session_token_is_rejected():
     token = auth.create_session_token("owner")
     body, signature = token.rsplit(".", 1)
-    tampered = body + "." + ("A" if signature[-1] != "A" else "B") + signature[1:]
+    replacement = "A" if signature[-1] != "A" else "B"
+    tampered = body + "." + signature[:-1] + replacement
     assert auth.verify_session_token(tampered) is None
 
 

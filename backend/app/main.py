@@ -1068,6 +1068,32 @@ async def research_phase_seventeen(
     ]}
 
 
+@app.get("/api/v1/research/phase-18", tags=["research"])
+async def research_phase_eighteen(
+    mode: Literal["spot", "futures"] = "spot",
+) -> dict:
+    """Require an independent adversarial review workflow before later gates."""
+    generated_at = datetime.now(timezone.utc).isoformat()
+    phase_seventeen = await research_phase_seventeen(mode=mode)
+    base = {
+        "phase_number": 18, "phase_name": PHASE_NAMES[17], "generated_at_utc": generated_at,
+        "mode": mode, "phase_17_status": phase_seventeen.get("phase_status"),
+        "candidate_selection_allowed": False, "final_ranking_allowed": False,
+        "trading_enabled": False, "probability_status": "NOT_ESTABLISHED",
+        "review_status": "NOT_ESTABLISHED", "review_findings": [],
+    }
+    if phase_seventeen.get("phase_status") in {"BLOCKED", "FAILED", "INCOMPLETE"}:
+        return {**base, "phase_status": phase_seventeen.get("phase_status"), "data_readiness": "BLOCKED_BY_PREREQUISITE", "limitations": [
+            "No independent red-team review is promoted because Phase 17 final selection/ranking is blocked or incomplete.",
+            "No candidate, ranking, probability, signal, or trading decision is reviewed or approved.",
+        ]}
+    return {**base, "phase_status": "BLOCKED", "data_readiness": "RED_TEAM_WORKFLOW_UNAVAILABLE", "limitations": [
+        "No independent reviewer execution workflow, separated evidence package, attack checklist, findings ledger, or pass/fail adjudication is configured.",
+        "A single in-process analysis cannot claim independent red-team review.",
+        "No candidate selection, ranking, probability, BUY, WAIT, NO TRADE, or trading instruction is produced.",
+    ]}
+
+
 @app.get("/api/v1/news/catalysts", tags=["news"])
 async def news_catalysts(
     symbols: str = "BTC,ETH",

@@ -681,6 +681,56 @@ async def research_phase_seven(
     }
 
 
+@app.get("/api/v1/research/phase-8", tags=["research"])
+async def research_phase_eight(
+    mode: Literal["spot", "futures"] = "spot",
+    contract: str = "",
+    from_block: int | None = Query(default=None, ge=0),
+    to_block: int | None = Query(default=None, ge=0),
+    decimals: int | None = Query(default=None, ge=0, le=36),
+) -> dict:
+    """Run configured EVM ERC-20 transfer intelligence; never claim universal chain coverage."""
+    generated_at = datetime.now(timezone.utc).isoformat()
+    phase_four = await research_phase_four(mode=mode, symbols="BTC,ETH")
+    base = {
+        "phase_number": 8, "phase_name": PHASE_NAMES[7], "generated_at_utc": generated_at,
+        "mode": mode, "phase_4_status": phase_four.get("phase_status"),
+        "candidate_selection_allowed": False, "final_ranking_allowed": False,
+        "trading_enabled": False, "probability_status": "NOT_ESTABLISHED",
+    }
+    if phase_four.get("phase_status") in {"BLOCKED", "FAILED", "INCOMPLETE"}:
+        return {**base, "phase_status": phase_four.get("phase_status"), "activity": None, "limitations": [
+            "No on-chain analysis is promoted because Phase 4 prerequisite evidence is blocked or incomplete.",
+            "On-chain evidence is not universal multi-chain coverage and cannot create a ranking or trade signal.",
+        ]}
+    if not settings.evm_rpc_url:
+        return {**base, "phase_status": "BLOCKED", "activity": None, "limitations": [
+            "EVM_RPC_URL is not configured; no on-chain provider is available.",
+            "No wallet, whale, holder, flow, probability, BUY, WAIT, NO TRADE, or trading claim is produced.",
+        ]}
+    if not contract or from_block is None or to_block is None or decimals is None:
+        return {**base, "phase_status": "INCOMPLETE", "activity": None, "limitations": [
+            "Provide contract, from_block, to_block and decimals to run a bounded ERC-20 transfer analysis.",
+            "The configured provider covers only the requested EVM contract/block range; it is not a complete holder or multi-chain model.",
+        ]}
+    try:
+        activity = await analyze_erc20_activity(
+            get_evm_provider(), contract, from_block, to_block, decimals,
+            exchange_addresses=parse_exchange_addresses(settings.evm_exchange_addresses),
+            max_block_span=settings.evm_max_log_block_span,
+        )
+        phase_status = "COMPLETED" if activity.get("status") == "COMPLETED" else "INCOMPLETE"
+    except ValueError as exc:
+        phase_status, activity = "INCOMPLETE", {"status": "INCOMPLETE", "error": str(exc)}
+    except Exception as exc:
+        phase_status, activity = "FAILED", {"status": "FAILED", "error": "ONCHAIN_PROVIDER_UNAVAILABLE", "error_type": type(exc).__name__}
+    return {**base, "phase_status": phase_status, "activity": activity, "limitations": [
+        "Transfer activity is limited to the requested EVM contract/block range; it is not a holder ranking or full balance snapshot.",
+        "Whale threshold is token quantity, labels are operator-configured, and transfers do not prove ownership, sale, or accumulation.",
+        "No candidate selection, ranking, probability, BUY, WAIT, NO TRADE, or trading instruction is produced.",
+    ]}
+
+
 @app.get("/api/v1/news/catalysts", tags=["news"])
 async def news_catalysts(
     symbols: str = "BTC,ETH",

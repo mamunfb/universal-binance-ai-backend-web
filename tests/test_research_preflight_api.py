@@ -1,10 +1,19 @@
 from fastapi.testclient import TestClient
+import pytest
 
 from app import main
 from app.main import app
 
 
 client = TestClient(app)
+
+
+@pytest.fixture(autouse=True)
+def disable_private_api_auth_for_unit_tests(monkeypatch):
+    """Keep these public research capability tests independent of local .env keys."""
+    monkeypatch.setattr(main.settings, "app_env", "development")
+    monkeypatch.setattr(main.settings, "personal_api_key", "")
+    monkeypatch.setattr(main.settings, "ai_client_api_keys", "{}")
 
 
 def test_research_preflight_reports_live_market_probes_and_capability_limits(monkeypatch):

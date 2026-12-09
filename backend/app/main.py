@@ -1163,6 +1163,11 @@ async def research_preflight() -> dict:
         "market_data": {"spot": spot, "usdm": usdm, "coinm": coinm},
         "capabilities": {
             "binance_live_market_data": "AVAILABLE" if all(x["status"] == "AVAILABLE" for x in (spot, usdm, coinm)) else "PARTIAL" if any(x["status"] == "AVAILABLE" for x in (spot, usdm, coinm)) else "UNAVAILABLE",
+            "public_snapshot_fallback": {
+                "status": "CONFIGURED",
+                "provider": "CoinGecko public API",
+                "mode": "LOW_FREQUENCY_MANUAL",
+            },
             "news_sources": "CONFIGURED" if feed_sources else "UNAVAILABLE",
             "news_source_count": len(feed_sources),
             "live_web_search": "NOT_ASSESSABLE_BY_BACKEND",

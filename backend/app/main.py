@@ -1,5 +1,6 @@
 import asyncio
 from contextlib import asynccontextmanager
+from contextvars import ContextVar
 import hmac
 from datetime import datetime, timezone
 import json
@@ -92,6 +93,9 @@ market_confluence_store = MarketConfluenceStore(settings.market_confluence_datab
 market_confluence_performance = MarketConfluencePerformance(market_confluence_store, historical_kline_store)
 historical_collector: HistoricalKlineCollector | None = None
 derivatives_collector: DerivativesHistoryCollector | None = None
+_research_phase_cache: ContextVar[dict[str, dict[str, Any]] | None] = ContextVar(
+    "research_phase_cache", default=None
+)
 
 
 @asynccontextmanager
@@ -468,6 +472,10 @@ async def research_phase_four(
     hours: int = Query(default=72, ge=1, le=720),
 ) -> dict:
     """Build an initial evidence-aware candidate pool; never a final ranking."""
+    cache = _research_phase_cache.get()
+    cache_key = f"phase4:{mode}:{symbols}:{hours}"
+    if cache is not None and cache_key in cache:
+        return cache[cache_key]
     phase_one = await research_phase_one(mode=mode, min_quote_volume=0.0, perpetual_only=False)
     phase_three = await research_phase_three(symbols=symbols, hours=hours, limit=100)
     statuses = {phase_one.get("phase_status"), phase_three.get("phase_status")}
@@ -509,7 +517,7 @@ async def research_phase_four(
                 "initial_filter_status": "PENDING_LATER_PHASES",
             }
     candidates = list(unique.values())[:100]
-    return {
+    result = {
         "phase_number": 4,
         "phase_name": PHASE_NAMES[3],
         "phase_status": phase_status,
@@ -527,6 +535,9 @@ async def research_phase_four(
             "No probability, BUY, WAIT, NO TRADE, or trading instruction is produced.",
         ],
     }
+    if cache is not None:
+        cache[cache_key] = result
+    return result
 
 @app.get("/api/v1/research/phase-5", tags=["research"])
 async def research_phase_five() -> dict:
@@ -1185,6 +1196,7 @@ async def research_run_all(
         (19, lambda: research_phase_nineteen(mode=mode)),
         (20, lambda: research_phase_twenty(mode=mode)),
     ]
+    cache_token = _research_phase_cache.set({})
     stopped_at_phase: int | None = None
     for number, operation in calls:
         try:
@@ -1221,6 +1233,7 @@ async def research_run_all(
         if status in {"BLOCKED", "FAILED"} or (status == "INCOMPLETE" and not allow_partial):
             stopped_at_phase = number
             break
+    _research_phase_cache.reset(cache_token)
     completed = len(phase_results) == 20 and all(item["phase_status"] == "COMPLETED" for item in phase_results)
     return {
         "run_status": "COMPLETED" if completed else "STOPPED",

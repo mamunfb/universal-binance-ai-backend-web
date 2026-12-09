@@ -525,6 +525,59 @@ async def research_phase_four(
         ],
     }
 
+@app.get("/api/v1/research/phase-5", tags=["research"])
+async def research_phase_five() -> dict:
+    """Analyze BTC/ETH Binance context and bounded global context without forecasting."""
+    generated_at = datetime.now(timezone.utc).isoformat()
+    try:
+        binance_context = await analyze_btc_market_condition(get_spot_provider())
+    except Exception as exc:
+        binance_context = {
+            "status": "BLOCKED",
+            "source": "Binance Spot public REST API",
+            "error": "UPSTREAM_UNAVAILABLE",
+            "error_type": type(exc).__name__,
+        }
+    global_context: dict[str, Any]
+    try:
+        global_context = await global_market_snapshot(per_page=10, page=1)
+        global_status = "COMPLETED"
+    except HTTPException as exc:
+        global_status = "BLOCKED" if exc.status_code == 429 else "FAILED"
+        global_context = {"status": global_status, "error": exc.detail}
+    except Exception as exc:
+        global_status = "FAILED"
+        global_context = {"status": global_status, "error": type(exc).__name__}
+    binance_status = binance_context.get("status", "FAILED")
+    if binance_status == "BLOCKED" or global_status == "BLOCKED":
+        phase_status = "BLOCKED"
+    elif binance_status == "FAILED" or global_status == "FAILED":
+        phase_status = "FAILED"
+    elif binance_status != "COMPLETED" or global_status != "COMPLETED":
+        phase_status = "INCOMPLETE"
+    else:
+        phase_status = "COMPLETED"
+    return {
+        "phase_number": 5,
+        "phase_name": PHASE_NAMES[4],
+        "phase_status": phase_status,
+        "generated_at_utc": generated_at,
+        "binance_context": binance_context,
+        "global_context": global_context,
+        "evidence_status": {"binance_spot": binance_status, "global_snapshot": global_status},
+        "candidate_selection_allowed": False,
+        "final_ranking_allowed": False,
+        "trading_enabled": False,
+        "probability_status": "NOT_ESTABLISHED",
+        "limitations": [
+            "BTC/ETH context is descriptive evidence only; it is not a forecast or trade signal.",
+            "The global snapshot is explicitly non-Binance public market context and may be rate-limited.",
+            "Dominance, stablecoin flows, macro calendar, cross-exchange breadth and validated sentiment indices are not claimed as complete evidence.",
+            "No candidate selection, ranking, probability, BUY, WAIT, NO TRADE, or trading instruction is produced.",
+        ],
+    }
+
+
 @app.get("/api/v1/news/catalysts", tags=["news"])
 async def news_catalysts(
     symbols: str = "BTC,ETH",

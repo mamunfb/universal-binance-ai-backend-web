@@ -76,6 +76,7 @@ order_book_collector: OrderBookStreamCollector | None = None
 aggregate_trade_store = AggregateTradeStore(settings.aggregate_trade_database_path)
 aggregate_trade_collector: AggregateTradeCollector | None = None
 news_provider = RSSNewsProvider(settings.http_timeout_seconds)
+coingecko_provider = CoinGeckoPublicProvider(timeout_seconds=settings.http_timeout_seconds)
 evm_transfer_store = EVMTransferStore(settings.evm_transfer_database_path)
 historical_kline_store = HistoricalKlineStore(settings.historical_kline_database_path)
 funding_rate_store = FundingRateStore(settings.funding_rate_database_path)
@@ -333,7 +334,7 @@ def get_spot_provider() -> BinanceSpotProvider:
 
 
 def get_coingecko_provider() -> CoinGeckoPublicProvider:
-    return CoinGeckoPublicProvider(timeout_seconds=settings.http_timeout_seconds)
+    return coingecko_provider
 
 
 @app.get("/api/v1/news/intelligence", tags=["news"])
@@ -1103,6 +1104,7 @@ async def global_market_snapshot(
         "source": "CoinGecko public API",
         "source_url": "https://www.coingecko.com/en/api",
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
+        "cache_ttl_seconds": get_coingecko_provider().cache_ttl_seconds,
         "coverage": "Global crypto market-cap ranking; not Binance exchange data.",
         "limitations": [
             "This snapshot does not contain Binance order books, exchange symbols, futures contracts, funding rates, or liquidation data.",

@@ -1041,6 +1041,33 @@ async def research_phase_sixteen(
     ]}
 
 
+@app.get("/api/v1/research/phase-17", tags=["research"])
+async def research_phase_seventeen(
+    mode: Literal["spot", "futures"] = "spot",
+) -> dict:
+    """Keep the final 1-25 board empty until all 20 research gates are complete."""
+    generated_at = datetime.now(timezone.utc).isoformat()
+    phase_sixteen = await research_phase_sixteen(mode=mode, symbol="BTCUSDT")
+    base = {
+        "phase_number": 17, "phase_name": PHASE_NAMES[16], "generated_at_utc": generated_at,
+        "mode": mode, "phase_16_status": phase_sixteen.get("phase_status"),
+        "candidate_selection_allowed": False, "final_ranking_allowed": False,
+        "trading_enabled": False, "probability_status": "NOT_ESTABLISHED",
+        "candidate_board": [], "ranked_candidates": [],
+        "ranking_gate": {"required_completed_phase_count": 20, "completed_phase_count": 0},
+    }
+    if phase_sixteen.get("phase_status") in {"BLOCKED", "FAILED", "INCOMPLETE"}:
+        return {**base, "phase_status": phase_sixteen.get("phase_status"), "data_readiness": "BLOCKED_BY_PREREQUISITE", "limitations": [
+            "No final candidate selection or ranking is promoted because Phase 16 is blocked or incomplete.",
+            "The rank 1-25 board remains empty until all 20 phases, evidence gates, red-team review, and final audit are complete.",
+        ]}
+    return {**base, "phase_status": "BLOCKED", "data_readiness": "FINAL_RANKING_ENGINE_UNAVAILABLE", "limitations": [
+        "No complete cross-candidate weighted ranking, portfolio-correlation, concentration, or final-audit engine is configured.",
+        "The 20-phase completion gate is not satisfied; no candidate board is populated and no coin is invented.",
+        "No probability, BUY, WAIT, NO TRADE, or trading instruction is produced.",
+    ]}
+
+
 @app.get("/api/v1/news/catalysts", tags=["news"])
 async def news_catalysts(
     symbols: str = "BTC,ETH",

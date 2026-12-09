@@ -1120,6 +1120,33 @@ async def research_phase_nineteen(
     ]}
 
 
+@app.get("/api/v1/research/phase-20", tags=["research"])
+async def research_phase_twenty(
+    mode: Literal["spot", "futures"] = "spot",
+) -> dict:
+    """Publish a final report only when all prior research gates are complete."""
+    generated_at = datetime.now(timezone.utc).isoformat()
+    phase_nineteen = await research_phase_nineteen(mode=mode)
+    base = {
+        "phase_number": 20, "phase_name": PHASE_NAMES[19], "generated_at_utc": generated_at,
+        "mode": mode, "phase_19_status": phase_nineteen.get("phase_status"),
+        "candidate_selection_allowed": False, "final_ranking_allowed": False,
+        "trading_enabled": False, "probability_status": "NOT_ESTABLISHED",
+        "report_status": "NOT_ESTABLISHED", "report": None, "decision": None,
+        "candidate_board": [],
+    }
+    if phase_nineteen.get("phase_status") in {"BLOCKED", "FAILED", "INCOMPLETE"}:
+        return {**base, "phase_status": phase_nineteen.get("phase_status"), "data_readiness": "BLOCKED_BY_PREREQUISITE", "limitations": [
+            "No final professional report or decision is published because Phase 19 final signal audit is blocked or incomplete.",
+            "The 20-phase workflow has not produced a verified candidate board, report, or decision.",
+        ]}
+    return {**base, "phase_status": "BLOCKED", "data_readiness": "REPORT_ORCHESTRATOR_UNAVAILABLE", "limitations": [
+        "No end-to-end orchestrator is configured to assemble all 20 phase outputs, evidence lineage, unresolved limitations, red-team findings, audit state, and final board.",
+        "A report or decision cannot be generated from partial phase results; the rank 1-25 board remains empty.",
+        "No probability, BUY, WAIT, NO TRADE, or trading instruction is produced.",
+    ]}
+
+
 @app.get("/api/v1/news/catalysts", tags=["news"])
 async def news_catalysts(
     symbols: str = "BTC,ETH",

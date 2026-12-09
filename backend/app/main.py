@@ -821,6 +821,50 @@ async def research_phase_ten(
     ]}
 
 
+@app.get("/api/v1/research/phase-11", tags=["research"])
+async def research_phase_eleven(
+    mode: Literal["spot", "futures"] = "spot",
+    contract: str = "",
+    from_block: int | None = Query(default=None, ge=0),
+    to_block: int | None = Query(default=None, ge=0),
+    decimals: int | None = Query(default=None, ge=0, le=36),
+) -> dict:
+    """Summarize flows to/from configured exchange addresses only."""
+    generated_at = datetime.now(timezone.utc).isoformat()
+    phase_four = await research_phase_four(mode=mode, symbols="BTC,ETH")
+    base = {
+        "phase_number": 11, "phase_name": PHASE_NAMES[10], "generated_at_utc": generated_at,
+        "mode": mode, "phase_4_status": phase_four.get("phase_status"),
+        "candidate_selection_allowed": False, "final_ranking_allowed": False,
+        "trading_enabled": False, "probability_status": "NOT_ESTABLISHED",
+    }
+    if phase_four.get("phase_status") in {"BLOCKED", "FAILED", "INCOMPLETE"}:
+        return {**base, "phase_status": phase_four.get("phase_status"), "exchange_flow": None, "limitations": [
+            "No exchange fund-flow analysis is promoted because Phase 4 prerequisite evidence is blocked or incomplete.",
+            "No reserve, net-position, ranking, probability, or trading claim is produced.",
+        ]}
+    exchange_addresses = parse_exchange_addresses(settings.evm_exchange_addresses)
+    if not exchange_addresses:
+        return {**base, "phase_status": "BLOCKED", "exchange_flow": None, "limitations": [
+            "No configured exchange addresses are available; exchange-wide reserves and flows cannot be inferred.",
+            "An exchange address transfer is not proof of a trade, deposit, withdrawal, reserve level, or market direction.",
+        ]}
+    phase_eight = await research_phase_eight(mode=mode, contract=contract, from_block=from_block, to_block=to_block, decimals=decimals)
+    if phase_eight.get("phase_status") != "COMPLETED":
+        return {**base, "phase_status": phase_eight.get("phase_status"), "exchange_flow": None, "phase_8_status": phase_eight.get("phase_status"), "limitations": [
+            "Phase 8 bounded on-chain evidence is unavailable or incomplete for this requested range.",
+            "No exchange flow, reserve, ranking, probability, BUY, WAIT, NO TRADE, or trading instruction is produced.",
+        ]}
+    activity = phase_eight.get("activity") or {}
+    return {**base, "phase_status": "COMPLETED", "phase_8_status": phase_eight.get("phase_status"),
+            "exchange_flow": activity.get("exchange_flow"), "exchange_address_count": len(exchange_addresses),
+            "limitations": [
+                "Flows are limited to configured labeled exchange addresses and the requested EVM contract/block range.",
+                "This is not exchange-wide reserve proof; transfers do not prove trades, deposits, withdrawals, or market direction.",
+                "No candidate selection, ranking, probability, BUY, WAIT, NO TRADE, or trading instruction is produced.",
+            ]}
+
+
 @app.get("/api/v1/news/catalysts", tags=["news"])
 async def news_catalysts(
     symbols: str = "BTC,ETH",

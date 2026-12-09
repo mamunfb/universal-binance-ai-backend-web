@@ -731,6 +731,38 @@ async def research_phase_eight(
     ]}
 
 
+@app.get("/api/v1/research/phase-9", tags=["research"])
+async def research_phase_nine(
+    mode: Literal["spot", "futures"] = "spot",
+    symbols: str = Query(default="BTCUSDT,ETHUSDT", min_length=1, max_length=1000),
+) -> dict:
+    """Expose tokenomics/fundamental evidence readiness without inventing project data."""
+    generated_at = datetime.now(timezone.utc).isoformat()
+    phase_four = await research_phase_four(mode=mode, symbols="BTC,ETH")
+    phase_status = phase_four.get("phase_status") if phase_four.get("phase_status") in {"BLOCKED", "FAILED", "INCOMPLETE"} else "BLOCKED"
+    return {
+        "phase_number": 9, "phase_name": PHASE_NAMES[8], "phase_status": phase_status,
+        "generated_at_utc": generated_at, "mode": mode, "phase_4_status": phase_four.get("phase_status"),
+        "requested_symbols": [value.strip().upper() for value in symbols.split(",") if value.strip()][:25],
+        "provider_status": "NOT_CONFIGURED", "fundamental_provider": None, "analyses": [],
+        "missing_evidence": [
+            "Verified project identity and official documentation",
+            "Circulating, total and maximum supply with source timestamps",
+            "Unlock/vesting schedule and future dilution",
+            "Treasury, emissions, utility, governance and token sinks",
+            "Revenue, usage, comparable projects and valuation methodology",
+            "Independent audit/security and jurisdictional risk evidence",
+        ],
+        "candidate_selection_allowed": False, "final_ranking_allowed": False,
+        "trading_enabled": False, "probability_status": "NOT_ESTABLISHED",
+        "limitations": [
+            "No complete verified tokenomics and fundamentals provider is configured in this free-plan deployment.",
+            "Binance symbols alone do not prove project fundamentals, supply schedules, unlocks, valuation or audit status.",
+            "No fundamental score, candidate selection, ranking, probability, BUY, WAIT, NO TRADE, or trading instruction is produced.",
+        ],
+    }
+
+
 @app.get("/api/v1/news/catalysts", tags=["news"])
 async def news_catalysts(
     symbols: str = "BTC,ETH",

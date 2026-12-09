@@ -75,3 +75,34 @@ def test_phase_one_maps_exchange_http_block_to_blocked(monkeypatch):
     response = client.get("/api/v1/research/phase-1?mode=spot")
     assert response.status_code == 200
     assert response.json()["phase_status"] == "BLOCKED"
+
+
+def test_phase_one_enrichment_adds_descriptive_market_cap_without_opening_gate(monkeypatch):
+    class FakeSpotProvider:
+        async def order_book(self, symbol, limit):
+            return {"lastUpdateId": 1, "bids": [["100", "2"]], "asks": [["101", "2"]]}
+
+        async def klines(self, symbol, interval, limit):
+            return [[0, "1", "2", "0.5", "1.5", "10"] for _ in range(limit)]
+
+    class FakeMarketCapProvider:
+        async def top_markets(self, per_page, page):
+            return [{"symbol": "btc", "market_cap": 123, "market_cap_rank": 1}]
+
+    monkeypatch.setattr(main, "get_spot_provider", lambda: FakeSpotProvider())
+    monkeypatch.setattr(main, "coinpaprika_provider", FakeMarketCapProvider())
+    monkeypatch.setattr(main, "analyze_order_book", lambda *args: {"status": "COMPLETED"})
+
+    response = client.get("/api/v1/research/phase-1/enrichment?symbols=BTCUSDT")
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["phase_status"] == "INCOMPLETE"
+    assert payload["enrichment_status"] == "COMPLETED"
+    assert payload["results"][0]["market_cap_evidence"] == {
+        "status": "AVAILABLE",
+        "market_cap_usd": 123,
+        "market_cap_rank": 1,
+        "asset": "BTC",
+        "source": "CoinPaprika public API fallback",
+        "error": None,
+    }

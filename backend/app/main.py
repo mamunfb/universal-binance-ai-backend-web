@@ -457,6 +457,74 @@ async def research_phase_three(
         ],
     }
 
+
+@app.get("/api/v1/research/phase-4", tags=["research"])
+async def research_phase_four(
+    mode: Literal["spot", "futures"] = "spot",
+    symbols: str = Query(default="BTC,ETH", min_length=1, max_length=1000),
+    hours: int = Query(default=72, ge=1, le=720),
+) -> dict:
+    """Build an initial evidence-aware candidate pool; never a final ranking."""
+    phase_one = await research_phase_one(mode=mode)
+    phase_three = await research_phase_three(symbols=symbols, hours=hours)
+    statuses = {phase_one.get("phase_status"), phase_three.get("phase_status")}
+    if "BLOCKED" in statuses:
+        phase_status = "BLOCKED"
+    elif "FAILED" in statuses:
+        phase_status = "FAILED"
+    elif "INCOMPLETE" in statuses:
+        phase_status = "INCOMPLETE"
+    else:
+        phase_status = "COMPLETED"
+
+    catalyst_by_symbol: dict[str, dict[str, Any]] = {}
+    for item in phase_three.get("items", []):
+        for symbol in item.get("matched_symbols", []):
+            catalyst_by_symbol.setdefault(symbol, item.get("catalyst", {}))
+
+    raw_rows = [
+        row
+        for rows in phase_one.get("market_results", {}).values()
+        for row in rows
+        if isinstance(row, dict)
+    ]
+    unique: dict[str, dict[str, Any]] = {}
+    for row in sorted(raw_rows, key=lambda value: float(value.get("quote_volume_24h") or 0), reverse=True):
+        base = str(row.get("base_asset") or row.get("symbol") or "").upper()
+        if base and base not in unique:
+            catalyst = catalyst_by_symbol.get(str(row.get("symbol") or ""), {})
+            unique[base] = {
+                "rank": len(unique) + 1,
+                "base_asset": base,
+                "symbol": row.get("symbol"),
+                "market": row.get("market", mode.upper()),
+                "quote_asset": row.get("quote_asset"),
+                "quote_volume_24h": row.get("quote_volume_24h"),
+                "price_change_percent_24h": row.get("price_change_percent_24h"),
+                "catalyst_direction": catalyst.get("direction", "UNKNOWN"),
+                "catalyst_status": catalyst.get("status", "NO_DATA"),
+                "initial_filter_status": "PENDING_LATER_PHASES",
+            }
+    candidates = list(unique.values())[:100]
+    return {
+        "phase_number": 4,
+        "phase_name": PHASE_NAMES[3],
+        "phase_status": phase_status,
+        "generated_at_utc": datetime.now(timezone.utc).isoformat(),
+        "mode": mode,
+        "candidate_count": len(candidates),
+        "candidates": candidates,
+        "source_phase_statuses": {"phase_1": phase_one.get("phase_status"), "phase_3": phase_three.get("phase_status")},
+        "candidate_selection_allowed": False,
+        "final_ranking_allowed": False,
+        "trading_enabled": False,
+        "limitations": [
+            "This is an initial liquidity/data-quality filter only; it is not the final candidate selection.",
+            "Candidates remain pending technical, liquidity, on-chain, fundamental, risk, red-team and audit phases.",
+            "No probability, BUY, WAIT, NO TRADE, or trading instruction is produced.",
+        ],
+    }
+
 @app.get("/api/v1/news/catalysts", tags=["news"])
 async def news_catalysts(
     symbols: str = "BTC,ETH",
@@ -1378,6 +1446,7 @@ async def research_phase_one(
             "https://dapi.binance.com/dapi/v1/exchangeInfo" if mode == "futures" else "https://api.binance.com/api/v3/ticker/24hr",
         ],
         "coverage_accounting": coverage,
+        "market_results": {name: item.get("results", []) for name, item in scans.items()},
         "missing_metrics": missing,
         "candidate_selection_allowed": False,
         "trading_enabled": False,

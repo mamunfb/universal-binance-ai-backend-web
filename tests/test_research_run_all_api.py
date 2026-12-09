@@ -52,3 +52,24 @@ def test_run_all_passes_route_defaults_to_phase_one_callable(monkeypatch):
 
     assert payload["stopped_at_phase"] == 1
     assert received == {"mode": "spot", "min_quote_volume": 0.0, "perpetual_only": False}
+
+def test_run_all_exposes_bounded_nested_coverage_details(monkeypatch):
+    async def blocked_phase_one(**kwargs):
+        return {
+            "phase_status": "BLOCKED",
+            "coverage_accounting": {
+                "spot": {
+                    "status": "FAILED",
+                    "error_code": "UPSTREAM_UNAVAILABLE",
+                    "error": "upstream request was blocked",
+                    "total_available": 0,
+                }
+            },
+        }
+
+    monkeypatch.setattr(main, "research_phase_one", blocked_phase_one)
+    payload = client.get("/api/v1/research/run-all?mode=spot").json()
+    details = payload["phase_results"][0]["details"]
+
+    assert details["coverage_summary"]["spot"]["error_code"] == "UPSTREAM_UNAVAILABLE"
+    assert details["coverage_summary"]["spot"]["total_available"] == 0

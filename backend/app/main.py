@@ -1186,9 +1186,30 @@ async def research_run_all(
         except Exception as exc:
             result = {"phase_status": "FAILED", "error": "ORCHESTRATOR_PHASE_EXCEPTION", "error_type": type(exc).__name__}
         status = result.get("phase_status", "FAILED")
+        coverage_accounting = result.get("coverage_accounting")
+        coverage_summary = {}
+        if isinstance(coverage_accounting, dict):
+            for market_name, coverage in coverage_accounting.items():
+                if not isinstance(coverage, dict):
+                    continue
+                coverage_summary[market_name] = {
+                    key: coverage.get(key)
+                    for key in (
+                        "status", "phase_status", "total_available", "eligible_symbols",
+                        "scanned_symbols", "matched_symbols", "failed_symbols", "unique_assets",
+                        "error_code", "error",
+                    )
+                    if coverage.get(key) is not None
+                }
         phase_results.append({
             "phase_number": number, "phase_name": PHASE_NAMES[number - 1],
             "phase_status": status, "data_readiness": result.get("data_readiness"),
+            "details": {
+                "error_code": result.get("error_code"),
+                "error": result.get("error"),
+                "error_type": result.get("error_type"),
+                "coverage_summary": coverage_summary,
+            },
         })
         if status in {"BLOCKED", "FAILED", "INCOMPLETE"}:
             stopped_at_phase = number

@@ -36,7 +36,9 @@ def main() -> int:
 
         snapshot = client.get(f"{base}/api/v1/markets/global/snapshot?per_page=3")
         snapshot_data = snapshot.json()
-        snapshot_ok = snapshot.status_code == 200 and snapshot_data.get("source") == "CoinGecko public API" and len(snapshot_data.get("items", [])) <= 3
+        snapshot_ok = snapshot.status_code == 200 and snapshot_data.get("source") in {
+            "CoinGecko public API", "CoinPaprika public API fallback"
+        } and len(snapshot_data.get("items", [])) <= 3
         nested_error = snapshot_data.get("error", {}).get("details", {}).get("error", {})
         snapshot_rate_limited = snapshot.status_code == 429 and (
             snapshot_data.get("error", {}).get("code") == "PUBLIC_SNAPSHOT_RATE_LIMITED"

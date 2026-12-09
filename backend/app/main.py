@@ -20,6 +20,7 @@ from app.indicators import calculate_indicators
 from app.providers.binance_spot import BinanceSpotProvider
 from app.providers.binance_futures import BinanceFuturesProvider
 from app.providers.coingecko_public import CoinGeckoPublicProvider
+from app.providers.coinpaprika_public import CoinPaprikaPublicProvider
 from app.services.market_scanner import scan_spot_markets
 from app.services.futures_scanner import scan_futures_markets
 from app.services.derivatives_intelligence import get_derivatives_intelligence
@@ -80,6 +81,7 @@ aggregate_trade_store = AggregateTradeStore(settings.aggregate_trade_database_pa
 aggregate_trade_collector: AggregateTradeCollector | None = None
 news_provider = RSSNewsProvider(settings.http_timeout_seconds)
 coingecko_provider = CoinGeckoPublicProvider(timeout_seconds=settings.http_timeout_seconds)
+coinpaprika_provider = CoinPaprikaPublicProvider(timeout_seconds=settings.http_timeout_seconds)
 evm_transfer_store = EVMTransferStore(settings.evm_transfer_database_path)
 historical_kline_store = HistoricalKlineStore(settings.historical_kline_database_path)
 funding_rate_store = FundingRateStore(settings.funding_rate_database_path)
@@ -1972,30 +1974,43 @@ async def global_market_snapshot(
     page: int = Query(default=1, ge=1),
 ) -> dict:
     """Return a bounded, explicitly non-Binance global market snapshot."""
+    source = "CoinGecko public API"
+    source_url = "https://www.coingecko.com/en/api"
     try:
         items = await get_coingecko_provider().top_markets(per_page=per_page, page=page)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except httpx.HTTPStatusError as exc:
         if exc.response.status_code == 429:
-            retry_after = exc.response.headers.get("retry-after")
+            try:
+                items = await coinpaprika_provider.top_markets(per_page=per_page, page=page)
+                source = "CoinPaprika public API fallback"
+                source_url = "https://coinpaprika.com/api/"
+            except Exception as fallback_exc:
+                retry_after = exc.response.headers.get("retry-after")
+                raise HTTPException(
+                    status_code=429,
+                    detail=_error_payload(
+                        "PUBLIC_SNAPSHOT_RATE_LIMITED",
+                        "The public snapshot providers were rate-limited or unavailable. Try again later.",
+                        {
+                            "provider": "coingecko",
+                            "fallback_provider": "coinpaprika",
+                            "retry_after": retry_after,
+                            "fallback_error_type": type(fallback_exc).__name__,
+                        },
+                    ),
+                    headers={"Retry-After": retry_after} if retry_after else None,
+                ) from exc
+        else:
             raise HTTPException(
-                status_code=429,
+                status_code=502,
                 detail=_error_payload(
-                    "PUBLIC_SNAPSHOT_RATE_LIMITED",
-                    "The public snapshot provider rate limit was reached. Try again later.",
-                    {"provider": "coingecko", "retry_after": retry_after},
+                    "PUBLIC_SNAPSHOT_UNAVAILABLE",
+                    "The bounded public market snapshot is temporarily unavailable.",
+                    {"provider": "coingecko", "upstream_status": exc.response.status_code},
                 ),
-                headers={"Retry-After": retry_after} if retry_after else None,
             ) from exc
-        raise HTTPException(
-            status_code=502,
-            detail=_error_payload(
-                "PUBLIC_SNAPSHOT_UNAVAILABLE",
-                "The bounded public market snapshot is temporarily unavailable.",
-                {"provider": "coingecko", "upstream_status": exc.response.status_code},
-            ),
-        ) from exc
     except Exception as exc:
         raise HTTPException(
             status_code=502,
@@ -2007,10 +2022,10 @@ async def global_market_snapshot(
         ) from exc
     return {
         "status": "OK",
-        "source": "CoinGecko public API",
-        "source_url": "https://www.coingecko.com/en/api",
+        "source": source,
+        "source_url": source_url,
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
-        "cache_ttl_seconds": get_coingecko_provider().cache_ttl_seconds,
+            "cache_ttl_seconds": getattr(get_coingecko_provider(), "cache_ttl_seconds", 0),
         "coverage": "Global crypto market-cap ranking; not Binance exchange data.",
         "limitations": [
             "This snapshot does not contain Binance order books, exchange symbols, futures contracts, funding rates, or liquidation data.",

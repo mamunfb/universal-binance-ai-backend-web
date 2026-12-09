@@ -940,6 +940,52 @@ async def research_phase_thirteen(
     ]}
 
 
+@app.get("/api/v1/research/phase-14", tags=["research"])
+async def research_phase_fourteen(
+    mode: Literal["spot", "futures"] = "spot",
+    symbol: str = "BTCUSDT",
+    period: str = "1h",
+    price_interval: str = "1h",
+) -> dict:
+    """Validate locally stored historical outcomes without presenting a backtest as a signal."""
+    generated_at = datetime.now(timezone.utc).isoformat()
+    phase_thirteen = await research_phase_thirteen(mode=mode, symbols=symbol)
+    base = {
+        "phase_number": 14, "phase_name": PHASE_NAMES[13], "generated_at_utc": generated_at,
+        "mode": mode, "symbol": symbol.upper(), "phase_13_status": phase_thirteen.get("phase_status"),
+        "candidate_selection_allowed": False, "final_ranking_allowed": False,
+        "trading_enabled": False, "probability_status": "NOT_ESTABLISHED",
+        "historical_validation": None,
+    }
+    if phase_thirteen.get("phase_status") in {"BLOCKED", "FAILED", "INCOMPLETE"}:
+        return {**base, "phase_status": phase_thirteen.get("phase_status"), "data_readiness": "BLOCKED_BY_PREREQUISITE", "limitations": [
+            "No historical validation is promoted because Phase 13 multi-timeframe evidence is blocked or incomplete.",
+            "Historical outcomes do not establish future performance and do not create a trading signal.",
+        ]}
+    if mode != "futures":
+        return {**base, "phase_status": "INCOMPLETE", "data_readiness": "USD_M_SNAPSHOT_EVALUATOR_ONLY", "limitations": [
+            "The available evaluator is limited to locally stored USD-M derivatives snapshots and historical OHLCV candles.",
+            "Spot historical performance is not substituted with Futures data.",
+            "No strategy backtest, execution simulation, probability, ranking, BUY, WAIT, NO TRADE, or trading instruction is produced.",
+        ]}
+    try:
+        evaluation = HistoricalSignalPerformance(derivatives_signal_store, historical_kline_store).evaluate(
+            symbol=symbol, period=period, price_interval=price_interval,
+        )
+    except (ValueError, TypeError) as exc:
+        return {**base, "phase_status": "FAILED", "data_readiness": "INVALID_REQUEST", "error": str(exc), "limitations": [
+            "The historical validation request was invalid; no result is promoted.",
+            "No probability, ranking, BUY, WAIT, NO TRADE, or trading instruction is produced.",
+        ]}
+    status = evaluation.get("status")
+    phase_status = "COMPLETED" if status == "COMPLETED" else "INCOMPLETE"
+    return {**base, "phase_status": phase_status, "data_readiness": status, "historical_validation": evaluation, "limitations": [
+        "This is an observational forward-outcome study of stored snapshots, not an execution-aware strategy backtest.",
+        "Results depend on local candle and snapshot coverage; missing or selective collection can bias the sample.",
+        "Historical outcomes do not establish future performance. No candidate selection, ranking, probability, BUY, WAIT, NO TRADE, or trading instruction is produced.",
+    ]}
+
+
 @app.get("/api/v1/news/catalysts", tags=["news"])
 async def news_catalysts(
     symbols: str = "BTC,ETH",

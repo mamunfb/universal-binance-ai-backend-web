@@ -17,6 +17,7 @@ from app import auth
 from app.indicators import calculate_indicators
 from app.providers.binance_spot import BinanceSpotProvider
 from app.providers.binance_futures import BinanceFuturesProvider
+from app.providers.coingecko_public import CoinGeckoPublicProvider
 from app.services.market_scanner import scan_spot_markets
 from app.services.futures_scanner import scan_futures_markets
 from app.services.derivatives_intelligence import get_derivatives_intelligence
@@ -329,6 +330,10 @@ def get_spot_provider() -> BinanceSpotProvider:
         base_url=settings.binance_spot_base_url,
         timeout_seconds=settings.http_timeout_seconds,
     )
+
+
+def get_coingecko_provider() -> CoinGeckoPublicProvider:
+    return CoinGeckoPublicProvider(timeout_seconds=settings.http_timeout_seconds)
 
 
 @app.get("/api/v1/news/intelligence", tags=["news"])
@@ -1072,6 +1077,39 @@ async def spot_market_scan(
     if result["status"] == "FAILED":
         raise HTTPException(status_code=502, detail=result)
     return result
+
+
+@app.get("/api/v1/markets/global/snapshot", tags=["markets"])
+async def global_market_snapshot(
+    per_page: int = Query(default=25, ge=1, le=100),
+    page: int = Query(default=1, ge=1),
+) -> dict:
+    """Return a bounded, explicitly non-Binance global market snapshot."""
+    try:
+        items = await get_coingecko_provider().top_markets(per_page=per_page, page=page)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(
+            status_code=502,
+            detail=_error_payload(
+                "PUBLIC_SNAPSHOT_UNAVAILABLE",
+                "The bounded public market snapshot is temporarily unavailable.",
+                {"provider": "coingecko", "error_type": type(exc).__name__},
+            ),
+        ) from exc
+    return {
+        "status": "OK",
+        "source": "CoinGecko public API",
+        "source_url": "https://www.coingecko.com/en/api",
+        "generated_at_utc": datetime.now(timezone.utc).isoformat(),
+        "coverage": "Global crypto market-cap ranking; not Binance exchange data.",
+        "limitations": [
+            "This snapshot does not contain Binance order books, exchange symbols, futures contracts, funding rates, or liquidation data.",
+            "Keyless public access is rate-limited and intended for low-frequency manual use.",
+        ],
+        "items": items,
+    }
 
 
 def get_futures_provider(market: str) -> BinanceFuturesProvider:

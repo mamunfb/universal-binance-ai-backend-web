@@ -6,6 +6,7 @@ import json
 from typing import Any, Literal
 from uuid import uuid4
 
+import httpx
 from fastapi import FastAPI, Form, HTTPException, Query, Body, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse, JSONResponse, FileResponse, RedirectResponse
@@ -1090,6 +1091,26 @@ async def global_market_snapshot(
         items = await get_coingecko_provider().top_markets(per_page=per_page, page=page)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except httpx.HTTPStatusError as exc:
+        if exc.response.status_code == 429:
+            retry_after = exc.response.headers.get("retry-after")
+            raise HTTPException(
+                status_code=429,
+                detail=_error_payload(
+                    "PUBLIC_SNAPSHOT_RATE_LIMITED",
+                    "The public snapshot provider rate limit was reached. Try again later.",
+                    {"provider": "coingecko", "retry_after": retry_after},
+                ),
+                headers={"Retry-After": retry_after} if retry_after else None,
+            ) from exc
+        raise HTTPException(
+            status_code=502,
+            detail=_error_payload(
+                "PUBLIC_SNAPSHOT_UNAVAILABLE",
+                "The bounded public market snapshot is temporarily unavailable.",
+                {"provider": "coingecko", "upstream_status": exc.response.status_code},
+            ),
+        ) from exc
     except Exception as exc:
         raise HTTPException(
             status_code=502,

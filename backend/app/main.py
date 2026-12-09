@@ -69,7 +69,7 @@ from app.services.wallet_attribution import load_wallet_registry, annotate_walle
 from app.services.cross_chain_wallets import parse_chain_rpc_configs, cross_chain_native_wallet_snapshot
 from app.services.cross_chain_tokens import parse_chain_token_configs, cross_chain_erc20_snapshot
 from app.services.cross_chain_smart_money import cross_chain_verified_wallet_flows
-from app.services.research_contract import research_modes
+from app.services.research_contract import PHASE_NAMES, research_modes
 
 liquidation_store = LiquidationStore(settings.liquidation_database_path)
 liquidation_collector = LiquidationCollector(liquidation_store)
@@ -1206,6 +1206,76 @@ async def research_phase_readiness() -> dict:
         news_feed_count=len(feed_sources),
         onchain_configured=onchain_configured,
     )
+
+
+@app.get("/api/v1/research/phase-1", tags=["research"])
+async def research_phase_one(
+    mode: Literal["spot", "futures"] = "spot",
+    min_quote_volume: float = Query(default=0.0, ge=0.0),
+    perpetual_only: bool = False,
+) -> dict:
+    """Execute Phase 1 market coverage accounting without selecting trade candidates."""
+    if mode == "spot":
+        scans = {"spot": await scan_spot_markets(get_spot_provider(), None, min_quote_volume)}
+    else:
+        usdm, coinm = await asyncio.gather(
+            scan_futures_markets(get_futures_provider("USD_M"), None, min_quote_volume, perpetual_only),
+            scan_futures_markets(get_futures_provider("COIN_M"), None, min_quote_volume, perpetual_only),
+        )
+        scans = {"usdm": usdm, "coinm": coinm}
+
+    generated_at = datetime.now(timezone.utc).isoformat()
+    scan_values = list(scans.values())
+    all_upstream_failed = bool(scan_values) and all(
+        item.get("status") == "FAILED" and item.get("error_code") == "UPSTREAM_UNAVAILABLE"
+        for item in scan_values
+    )
+    if all_upstream_failed:
+        phase_status = "BLOCKED"
+    elif any(item.get("status") == "FAILED" for item in scan_values):
+        phase_status = "FAILED"
+    elif any(item.get("status") == "INCOMPLETE" or item.get("stage1_missing_metrics") for item in scan_values):
+        phase_status = "INCOMPLETE"
+    else:
+        phase_status = "COMPLETED"
+
+    coverage = {
+        name: {
+            "status": item.get("status"),
+            "phase_status": item.get("phase_status", item.get("status")),
+            "total_available": item.get("total_available_pairs", item.get("total_available_contracts", 0)),
+            "eligible_symbols": item.get("eligible_symbols", 0),
+            "scanned_symbols": item.get("scanned_symbols", 0),
+            "matched_symbols": item.get("matched_symbols", 0),
+            "failed_symbols": item.get("failed_symbols", 0),
+            "unique_assets": item.get("unique_coin_count", item.get("unique_underlying_count", 0)),
+            "stage1_missing_metrics": item.get("stage1_missing_metrics", []),
+            "error_code": item.get("error_code"),
+            "error": item.get("error"),
+        }
+        for name, item in scans.items()
+    }
+    missing = sorted({metric for item in scan_values for metric in item.get("stage1_missing_metrics", [])})
+    return {
+        "phase_number": 1,
+        "phase_name": PHASE_NAMES[0],
+        "phase_status": phase_status,
+        "mode": mode,
+        "generated_at_utc": generated_at,
+        "source_urls": [
+            "https://api.binance.com/api/v3/exchangeInfo" if mode == "spot" else "https://fapi.binance.com/fapi/v1/exchangeInfo",
+            "https://dapi.binance.com/dapi/v1/exchangeInfo" if mode == "futures" else "https://api.binance.com/api/v3/ticker/24hr",
+        ],
+        "coverage_accounting": coverage,
+        "missing_metrics": missing,
+        "candidate_selection_allowed": False,
+        "trading_enabled": False,
+        "limitations": [
+            "Phase 1 counts eligible symbols and returned ticker coverage; it does not complete the 20-phase research run.",
+            "No trading candidate, probability, BUY, WAIT, or NO TRADE decision is produced by this endpoint.",
+            "Order-book depth, volume surge history, market-cap enrichment and other missing metrics remain explicit.",
+        ],
+    }
 
 
 @app.get("/api/v1/markets/futures/usdm/scan", tags=["markets"])

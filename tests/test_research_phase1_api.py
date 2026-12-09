@@ -1,0 +1,67 @@
+from fastapi.testclient import TestClient
+import pytest
+
+from app import main
+from app.main import app
+
+client = TestClient(app)
+
+
+@pytest.fixture(autouse=True)
+def disable_private_api_auth_for_unit_tests(monkeypatch):
+    monkeypatch.setattr(main.settings, "app_env", "development")
+    monkeypatch.setattr(main.settings, "personal_api_key", "")
+    monkeypatch.setattr(main.settings, "ai_client_api_keys", "{}")
+
+
+def _scan(status="COMPLETED", missing=None):
+    return {
+        "status": status,
+        "phase_status": "INCOMPLETE" if missing else status,
+        "total_available_pairs": 3,
+        "eligible_symbols": 2,
+        "scanned_symbols": 2,
+        "matched_symbols": 2,
+        "failed_symbols": 0,
+        "unique_coin_count": 2,
+        "stage1_missing_metrics": missing or [],
+    }
+
+
+def test_phase_one_spot_reports_incomplete_metrics_without_candidates(monkeypatch):
+    async def fake_scan(*args):
+        return _scan(missing=["order_book_depth", "market_cap"])
+
+    monkeypatch.setattr(main, "scan_spot_markets", fake_scan)
+    response = client.get("/api/v1/research/phase-1?mode=spot")
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["phase_number"] == 1
+    assert payload["phase_status"] == "INCOMPLETE"
+    assert payload["candidate_selection_allowed"] is False
+    assert payload["coverage_accounting"]["spot"]["unique_assets"] == 2
+    assert payload["missing_metrics"] == ["market_cap", "order_book_depth"]
+
+
+def test_phase_one_futures_runs_both_contract_families(monkeypatch):
+    async def fake_scan(provider, *args):
+        return {**_scan(), "total_available_contracts": 4, "unique_underlying_count": 3}
+
+    monkeypatch.setattr(main, "scan_futures_markets", fake_scan)
+    response = client.get("/api/v1/research/phase-1?mode=futures")
+    assert response.status_code == 200
+    payload = response.json()
+    assert set(payload["coverage_accounting"]) == {"usdm", "coinm"}
+    assert payload["phase_status"] == "COMPLETED"
+    assert payload["trading_enabled"] is False
+
+
+def test_phase_one_is_blocked_when_all_upstream_market_sources_are_unavailable(monkeypatch):
+    async def fake_scan(*args):
+        return {"status": "FAILED", "error_code": "UPSTREAM_UNAVAILABLE", "error": "blocked"}
+
+    monkeypatch.setattr(main, "scan_spot_markets", fake_scan)
+    response = client.get("/api/v1/research/phase-1?mode=spot")
+    assert response.status_code == 200
+    assert response.json()["phase_status"] == "BLOCKED"
+    assert response.json()["coverage_accounting"]["spot"]["error_code"] == "UPSTREAM_UNAVAILABLE"

@@ -172,15 +172,34 @@ class PhaseOneEnrichmentStore:
                    GROUP BY status, required_evidence_complete""", (run_id,)
             ).fetchall()
             symbols = connection.execute(
-                """SELECT symbol, status, required_evidence_complete
+                """SELECT symbol, status, required_evidence_complete, payload_json
                    FROM phase1_enrichment_evidence WHERE run_id=? ORDER BY symbol""", (run_id,)
             ).fetchall()
         counts = {"COMPLETED": 0, "INCOMPLETE": 0, "FAILED": 0}
         required_complete_count = 0
+        gap_counts = {
+            "order_book_incomplete": 0,
+            "volume_incomplete": 0,
+            "market_cap_unavailable": 0,
+            "provider_failed": 0,
+        }
         for status, required, count in rows:
             counts[status] = counts.get(status, 0) + int(count)
             if required:
                 required_complete_count += int(count)
+        for row in symbols:
+            try:
+                payload = json.loads(row[3])
+            except (TypeError, ValueError):
+                payload = {}
+            if row[1] == "FAILED":
+                gap_counts["provider_failed"] += 1
+            if (payload.get("order_book") or {}).get("status") != "COMPLETED":
+                gap_counts["order_book_incomplete"] += 1
+            if int((payload.get("volume_evidence") or {}).get("candle_count") or 0) <= 0:
+                gap_counts["volume_incomplete"] += 1
+            if (payload.get("market_cap_evidence") or {}).get("status") != "AVAILABLE":
+                gap_counts["market_cap_unavailable"] += 1
         processed = len(symbols)
         total = int(run["total_symbols"])
         return {
@@ -194,6 +213,7 @@ class PhaseOneEnrichmentStore:
             "processed_symbols": processed,
             "remaining_symbols": max(total - processed, 0),
             "status_counts": counts,
+            "evidence_gap_counts": gap_counts,
             "required_evidence_complete_symbols": required_complete_count,
             "missing_required_evidence_symbols": max(total - required_complete_count, 0),
             "coverage_ratio": round(processed / total, 8) if total else 0.0,

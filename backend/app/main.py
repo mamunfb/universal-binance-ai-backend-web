@@ -354,6 +354,58 @@ async def news_intelligence(
         stale_after_hours=settings.news_stale_after_hours,
     )
 
+
+@app.get("/api/v1/research/phase-2", tags=["research"])
+async def research_phase_two(
+    symbols: str = Query(default="BTC,ETH", min_length=1, max_length=1000),
+    hours: int = Query(default=72, ge=1, le=720),
+    limit: int = Query(default=100, ge=1, le=500),
+) -> dict:
+    """Execute Phase 2 using configured RSS/Atom sources with freshness accounting."""
+    requested_symbols = [value.strip().upper() for value in symbols.split(",") if value.strip()]
+    sources = parse_feed_sources(settings.news_rss_feeds)
+    generated_at = datetime.now(timezone.utc).isoformat()
+    source_urls = [item["url"] for item in sources]
+    if not sources:
+        return {
+            "phase_number": 2, "phase_name": PHASE_NAMES[1], "phase_status": "BLOCKED",
+            "generated_at_utc": generated_at, "requested_symbols": requested_symbols,
+            "source_urls": source_urls, "configured_source_count": 0,
+            "successful_source_count": 0, "failed_source_count": 0,
+            "raw_item_count": 0, "unique_url_count": 0, "returned_count": 0,
+            "items": [], "candidate_selection_allowed": False, "trading_enabled": False,
+            "coverage_warning": "No HTTPS RSS/Atom sources are configured; global news intelligence cannot run.",
+        }
+    try:
+        result = await collect_news_intelligence(
+            news_provider, sources, requested_symbols, hours=hours, limit=limit,
+            primary_domains=parse_domain_list(settings.news_primary_source_domains),
+            independent_domains=parse_domain_list(settings.news_independent_source_domains),
+            stale_after_hours=settings.news_stale_after_hours,
+        )
+    except Exception as exc:
+        return {
+            "phase_number": 2, "phase_name": PHASE_NAMES[1], "phase_status": "FAILED",
+            "generated_at_utc": generated_at, "requested_symbols": requested_symbols,
+            "source_urls": source_urls, "configured_source_count": len(sources),
+            "successful_source_count": 0, "failed_source_count": len(sources),
+            "raw_item_count": 0, "unique_url_count": 0, "returned_count": 0,
+            "items": [], "error": type(exc).__name__, "error_detail": str(exc),
+            "candidate_selection_allowed": False, "trading_enabled": False,
+        }
+    return {
+        "phase_number": 2, "phase_name": PHASE_NAMES[1], "phase_status": result["status"],
+        "generated_at_utc": result["generated_at"], "requested_symbols": requested_symbols,
+        "source_urls": source_urls, "configured_source_count": result["configured_source_count"],
+        "successful_source_count": result["successful_source_count"],
+        "failed_source_count": result["failed_source_count"], "failure_details": result["failure_details"],
+        "window_hours": result["window_hours"], "raw_item_count": result["raw_item_count"],
+        "unique_url_count": result["unique_url_count"], "returned_count": result["returned_count"],
+        "verification_status_counts": result["verification_status_counts"], "items": result["items"],
+        "verification_policy": result["verification_policy"], "coverage_warning": result["coverage_warning"],
+        "candidate_selection_allowed": False, "trading_enabled": False,
+    }
+
 @app.get("/api/v1/news/catalysts", tags=["news"])
 async def news_catalysts(
     symbols: str = "BTC,ETH",

@@ -1094,6 +1094,32 @@ async def research_phase_eighteen(
     ]}
 
 
+@app.get("/api/v1/research/phase-19", tags=["research"])
+async def research_phase_nineteen(
+    mode: Literal["spot", "futures"] = "spot",
+) -> dict:
+    """Require live recheck, expiry and invalidation audit before final reporting."""
+    generated_at = datetime.now(timezone.utc).isoformat()
+    phase_eighteen = await research_phase_eighteen(mode=mode)
+    base = {
+        "phase_number": 19, "phase_name": PHASE_NAMES[18], "generated_at_utc": generated_at,
+        "mode": mode, "phase_18_status": phase_eighteen.get("phase_status"),
+        "candidate_selection_allowed": False, "final_ranking_allowed": False,
+        "trading_enabled": False, "probability_status": "NOT_ESTABLISHED",
+        "audit_status": "NOT_ESTABLISHED", "audit_findings": [], "entry_window": None,
+    }
+    if phase_eighteen.get("phase_status") in {"BLOCKED", "FAILED", "INCOMPLETE"}:
+        return {**base, "phase_status": phase_eighteen.get("phase_status"), "data_readiness": "BLOCKED_BY_PREREQUISITE", "limitations": [
+            "No final signal audit is promoted because Phase 18 independent red-team review is blocked or incomplete.",
+            "No live recheck, expiry, invalidation, or entry-window validation is approved.",
+        ]}
+    return {**base, "phase_status": "BLOCKED", "data_readiness": "SIGNAL_AUDIT_WORKFLOW_UNAVAILABLE", "limitations": [
+        "No complete live recheck, evidence timestamp, expiry rule, invalidation ledger, or entry-window adjudication workflow is configured.",
+        "A supplied timestamp validator cannot substitute for a final live market-data audit.",
+        "No candidate selection, ranking, probability, BUY, WAIT, NO TRADE, entry instruction, or trading instruction is produced.",
+    ]}
+
+
 @app.get("/api/v1/news/catalysts", tags=["news"])
 async def news_catalysts(
     symbols: str = "BTC,ETH",

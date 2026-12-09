@@ -118,6 +118,8 @@ def verify_session_token(token: str | None) -> dict | None:
         supplied = _b64decode(signature)
     except (TypeError, ValueError):
         return None
+    if _b64encode(supplied) != signature:
+        return None
     if not hmac.compare_digest(supplied, expected):
         return None
     try:

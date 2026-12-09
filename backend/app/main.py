@@ -634,6 +634,53 @@ async def research_phase_six(
     }
 
 
+@app.get("/api/v1/research/phase-7", tags=["research"])
+async def research_phase_seven(
+    mode: Literal["spot", "futures"] = "spot",
+    symbols: str = Query(default="BTCUSDT,ETHUSDT", min_length=1, max_length=1000),
+) -> dict:
+    """Collect descriptive order-book liquidity evidence after Phase 4 gating."""
+    generated_at = datetime.now(timezone.utc).isoformat()
+    phase_four = await research_phase_four(mode=mode, symbols="BTC,ETH")
+    if phase_four.get("phase_status") in {"BLOCKED", "FAILED", "INCOMPLETE"}:
+        return {
+            "phase_number": 7, "phase_name": PHASE_NAMES[6], "phase_status": phase_four.get("phase_status"),
+            "generated_at_utc": generated_at, "mode": mode, "phase_4_status": phase_four.get("phase_status"),
+            "analyses": [], "candidate_selection_allowed": False, "final_ranking_allowed": False,
+            "trading_enabled": False, "probability_status": "NOT_ESTABLISHED",
+            "limitations": [
+                "No liquidity or microstructure analysis is promoted because Phase 4 prerequisite evidence is blocked or incomplete.",
+                "Order-book evidence is point-in-time and does not prove execution quality, future liquidity, or manipulation absence.",
+                "No candidate selection, ranking, probability, BUY, WAIT, NO TRADE, or trading instruction is produced.",
+            ],
+        }
+    requested = list(dict.fromkeys(value.strip().upper() for value in symbols.split(",") if value.strip()))[:25]
+    market = "SPOT" if mode == "spot" else "USD_M"
+    analyses = []
+    for symbol in requested:
+        try:
+            analyses.append(await order_book_liquidity_intelligence(market=market, symbol=symbol, limit=100, wall_multiplier=3.0))
+        except HTTPException as exc:
+            analyses.append({"status": "BLOCKED" if exc.status_code == 503 else "FAILED", "symbol": symbol, "error": exc.detail})
+        except Exception as exc:
+            analyses.append({"status": "FAILED", "symbol": symbol, "error": "ORDER_BOOK_UNAVAILABLE", "error_type": type(exc).__name__})
+    statuses = [item.get("status") for item in analyses]
+    phase_status = "COMPLETED" if analyses and all(status == "COMPLETED" for status in statuses) else ("BLOCKED" if "BLOCKED" in statuses else "INCOMPLETE")
+    return {
+        "phase_number": 7, "phase_name": PHASE_NAMES[6], "phase_status": phase_status,
+        "generated_at_utc": generated_at, "mode": mode, "phase_4_status": phase_four.get("phase_status"),
+        "analyses": analyses, "analyzed_symbol_count": len(analyses),
+        "candidate_selection_allowed": False, "final_ranking_allowed": False, "trading_enabled": False,
+        "probability_status": "NOT_ESTABLISHED",
+        "limitations": [
+            "Order-book evidence is point-in-time and does not prove execution quality, future liquidity, or manipulation absence.",
+            "Spread, depth, walls and imbalance are descriptive microstructure metrics, not forecasts or trade signals.",
+            "Technical, derivatives, on-chain, fundamental, risk, red-team and audit gates remain outstanding.",
+            "No candidate selection, ranking, probability, BUY, WAIT, NO TRADE, or trading instruction is produced.",
+        ],
+    }
+
+
 @app.get("/api/v1/news/catalysts", tags=["news"])
 async def news_catalysts(
     symbols: str = "BTC,ETH",

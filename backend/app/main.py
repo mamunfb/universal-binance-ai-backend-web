@@ -2150,7 +2150,6 @@ async def research_phase_one(
         "source_urls": [
             "https://api.binance.com/api/v3/exchangeInfo" if mode == "spot" else "https://fapi.binance.com/fapi/v1/exchangeInfo",
             "https://dapi.binance.com/dapi/v1/exchangeInfo" if mode == "futures" else "https://api.binance.com/api/v3/ticker/24hr",
-            "https://api-gcp.binance.com/api/v3/ticker/24hr (official fallback)" if mode == "spot" else "https://api-gcp.binance.com (Spot fallback only)",
             "https://data-api.binance.vision/api/v3/ticker/24hr" if mode == "spot" else "https://data-api.binance.vision (Spot fallback only)",
         ],
         "coverage_accounting": coverage,

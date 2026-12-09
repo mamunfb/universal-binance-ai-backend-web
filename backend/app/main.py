@@ -763,6 +763,64 @@ async def research_phase_nine(
     }
 
 
+@app.get("/api/v1/research/phase-10", tags=["research"])
+async def research_phase_ten(
+    mode: Literal["spot", "futures"] = "spot",
+    asset_id: str = "",
+    from_block: int | None = Query(default=None, ge=0),
+    to_block: int | None = Query(default=None, ge=0),
+    decimals: int | None = Query(default=None, ge=0, le=36),
+) -> dict:
+    """Track only configured, verified smart-money registry evidence."""
+    generated_at = datetime.now(timezone.utc).isoformat()
+    phase_four = await research_phase_four(mode=mode, symbols="BTC,ETH")
+    base = {
+        "phase_number": 10, "phase_name": PHASE_NAMES[9], "generated_at_utc": generated_at,
+        "mode": mode, "phase_4_status": phase_four.get("phase_status"),
+        "candidate_selection_allowed": False, "final_ranking_allowed": False,
+        "trading_enabled": False, "probability_status": "NOT_ESTABLISHED",
+    }
+    if phase_four.get("phase_status") in {"BLOCKED", "FAILED", "INCOMPLETE"}:
+        return {**base, "phase_status": phase_four.get("phase_status"), "smart_money": None, "limitations": [
+            "No whale or smart-money analysis is promoted because Phase 4 prerequisite evidence is blocked or incomplete.",
+            "No wallet attribution, coordinated-intent, profit, accumulation, ranking, or trade claim is produced.",
+        ]}
+    try:
+        configs = parse_chain_rpc_configs(settings.evm_chain_rpc_urls)
+        token_configs = parse_chain_token_configs(settings.evm_chain_token_contracts)
+    except ValueError as exc:
+        return {**base, "phase_status": "BLOCKED", "smart_money": None, "limitations": [
+            "Smart-money provider configuration is invalid; no wallet attribution or flow result is produced.",
+            str(exc),
+        ]}
+    if not configs or not token_configs or not settings.evm_wallet_registry.strip() or settings.evm_wallet_registry.strip() == "[]":
+        return {**base, "phase_status": "BLOCKED", "smart_money": None, "limitations": [
+            "Verified smart-money registry and cross-chain token/RPC configuration are not configured.",
+            "Only operator-supplied verified wallets can be included; broad whale attribution is not claimed.",
+        ]}
+    if not asset_id or from_block is None or to_block is None or decimals is None:
+        return {**base, "phase_status": "INCOMPLETE", "smart_money": None, "limitations": [
+            "Provide asset_id, from_block, to_block and decimals for bounded smart-money flow analysis.",
+            "Results depend on complete local indexed ERC-20 coverage for the requested range.",
+        ]}
+    try:
+        result = await cross_chain_verified_wallet_flows(
+            configs=token_configs, asset_id=asset_id, from_block=from_block, to_block=to_block,
+            decimals=decimals, registry_raw=settings.evm_wallet_registry, store=evm_transfer_store,
+            timeout_seconds=settings.http_timeout_seconds,
+        )
+        phase_status = "COMPLETED" if result.get("status") == "COMPLETED" else "INCOMPLETE"
+    except ValueError as exc:
+        phase_status, result = "INCOMPLETE", {"status": "INCOMPLETE", "error": str(exc)}
+    except Exception as exc:
+        phase_status, result = "FAILED", {"status": "FAILED", "error": "SMART_MONEY_ANALYSIS_UNAVAILABLE", "error_type": type(exc).__name__}
+    return {**base, "phase_status": phase_status, "smart_money": result, "limitations": [
+        "Only operator-supplied registry entries marked verified and labeled smart_money are included.",
+        "Cross-chain matching does not prove common ownership or coordinated intent; indexed coverage gaps can change results.",
+        "No candidate selection, ranking, probability, BUY, WAIT, NO TRADE, or trading instruction is produced.",
+    ]}
+
+
 @app.get("/api/v1/news/catalysts", tags=["news"])
 async def news_catalysts(
     symbols: str = "BTC,ETH",

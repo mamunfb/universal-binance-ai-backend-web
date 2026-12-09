@@ -2195,12 +2195,23 @@ async def research_phase_one_enrichment(
     interval: Literal["1h", "4h", "1d"] = "1h",
     kline_limit: int = Query(default=25, ge=5, le=100),
 ) -> dict:
-    """Collect bounded depth and historical-volume evidence without opening Phase 1."""
+    """Collect bounded depth, historical-volume, and descriptive market-cap evidence."""
     requested = list(dict.fromkeys(value.strip().upper() for value in symbols.split(",") if value.strip()))
     if not requested or len(requested) > 10:
         raise HTTPException(status_code=422, detail="Provide between 1 and 10 unique symbols.")
     provider = get_spot_provider()
     semaphore = asyncio.Semaphore(3)
+    market_cap_by_asset: dict[str, dict[str, Any]] = {}
+    market_cap_error: str | None = None
+    try:
+        market_snapshot = await coinpaprika_provider.top_markets(per_page=100, page=1)
+        market_cap_by_asset = {
+            str(item.get("symbol") or "").upper(): item
+            for item in market_snapshot
+            if isinstance(item, dict) and item.get("symbol")
+        }
+    except Exception as exc:
+        market_cap_error = type(exc).__name__
 
     async def enrich(symbol: str) -> dict[str, Any]:
         async with semaphore:
@@ -2213,6 +2224,8 @@ async def research_phase_one_enrichment(
                 prior = volumes[:-1]
                 average = fmean(prior) if prior else 0.0
                 analysis = await asyncio.to_thread(analyze_order_book, book, "SPOT", symbol, 100, 3.0)
+                base_asset = symbol[:-4] if symbol.endswith("USDT") else symbol
+                market_cap_item = market_cap_by_asset.get(base_asset)
                 return {
                     "symbol": symbol,
                     "status": "COMPLETED" if analysis.get("status") == "COMPLETED" and volumes else "INCOMPLETE",
@@ -2223,6 +2236,14 @@ async def research_phase_one_enrichment(
                         "latest_volume": volumes[-1] if volumes else None,
                         "prior_average_volume": average or None,
                         "latest_vs_prior_average_ratio": volumes[-1] / average if volumes and average else None,
+                    },
+                    "market_cap_evidence": {
+                        "status": "AVAILABLE" if market_cap_item and market_cap_item.get("market_cap") is not None else "NOT_AVAILABLE",
+                        "market_cap_usd": market_cap_item.get("market_cap") if market_cap_item else None,
+                        "market_cap_rank": market_cap_item.get("market_cap_rank") if market_cap_item else None,
+                        "asset": base_asset,
+                        "source": "CoinPaprika public API fallback" if market_cap_item else None,
+                        "error": market_cap_error,
                     },
                     "source": "Binance Spot public REST API",
                 }
@@ -2243,7 +2264,7 @@ async def research_phase_one_enrichment(
         "trading_enabled": False,
         "limitations": [
             "This bounded enrichment covers at most 10 requested symbols and does not establish all-pair Phase 1 coverage.",
-            "Market-cap enrichment is not provided by Binance Spot public REST and remains missing.",
+            "Market-cap evidence uses the first 100 CoinPaprika public markets and may be unavailable for lower-ranked assets.",
             "The returned depth is a REST snapshot and the volume ratio is descriptive historical evidence, not a signal.",
         ],
     }

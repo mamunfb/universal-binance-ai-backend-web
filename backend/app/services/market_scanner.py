@@ -97,11 +97,21 @@ async def scan_spot_markets(
 
     results: list[dict[str, Any]] = []
     failed = 0
+    failure_reason_counts: dict[str, int] = {}
+    failed_symbol_examples: list[dict[str, str]] = []
+
+    def record_failure(symbol: Any, reason: str) -> None:
+        nonlocal failed
+        failed += 1
+        failure_reason_counts[reason] = failure_reason_counts.get(reason, 0) + 1
+        if len(failed_symbol_examples) < 10:
+            failed_symbol_examples.append({"symbol": str(symbol or ""), "reason": reason})
+
     for info in eligible:
         symbol = info.get("symbol")
         ticker = ticker_by_symbol.get(symbol)
         if ticker is None:
-            failed += 1
+            record_failure(symbol, "MISSING_24H_TICKER")
             continue
         quote_volume = _number(ticker.get("quoteVolume"))
         last_price = _number(ticker.get("lastPrice"))
@@ -115,7 +125,7 @@ async def scan_spot_markets(
         spread_bps = ((ask - bid) / mid * 10000) if mid else None
         range_24h_pct = ((high_price - low_price) / last_price * 100) if high_price is not None and low_price is not None and last_price else None
         if quote_volume is None or quote_volume < 0 or last_price is None or last_price <= 0 or change_pct is None:
-            failed += 1
+            record_failure(symbol, "MALFORMED_24H_TICKER_METRICS")
             continue
         if quote_volume < minimum_volume:
             continue
@@ -168,6 +178,8 @@ async def scan_spot_markets(
         "total_available_pairs": len(symbols), "eligible_symbols": scanned,
         "scanned_symbols": scanned - failed, "matched_symbols": len(results),
         "failed_symbols": failed, "excluded_pair_counts": excluded,
+        "failure_reason_counts": failure_reason_counts,
+        "failed_symbol_examples": failed_symbol_examples,
         "min_quote_volume": minimum_volume, "unique_coin_count": len(unique_coins),
         "unique_coins": unique_coins, "results": results,
         "newly_listed_pairs_30d": newly_listed_pairs,

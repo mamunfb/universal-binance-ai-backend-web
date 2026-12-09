@@ -191,7 +191,6 @@ async def scan_spot_markets(
 
 
 async def _fetch_inputs(provider: BinanceSpotProvider) -> tuple[dict[str, Any], list[dict[str, Any]], list[dict[str, Any]], str | None]:
-    import asyncio
     exchange_info = await provider.exchange_info()
     symbols = [
         item.get("symbol")

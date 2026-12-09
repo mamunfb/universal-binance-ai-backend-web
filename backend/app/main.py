@@ -1197,6 +1197,7 @@ async def research_run_all(
                     for key in (
                         "status", "phase_status", "total_available", "eligible_symbols",
                         "scanned_symbols", "matched_symbols", "failed_symbols", "unique_assets",
+                        "excluded_pair_counts",
                         "failure_reason_counts", "failed_symbol_examples", "error_code", "error",
                     )
                     if coverage.get(key) is not None

@@ -68,6 +68,7 @@ from app.services.multi_timeframe_derivatives import MultiTimeframeDerivativesAn
 from app.services.historical_coverage import HistoricalCoverageEngine
 from app.services.market_data_quality import MarketDataQualityEngine
 from app.services.historical_collector import HistoricalKlineCollector
+from app.services.phase1_enrichment_store import PhaseOneEnrichmentStore
 from app.services.wallet_attribution import load_wallet_registry, annotate_wallet_addresses
 from app.services.cross_chain_wallets import parse_chain_rpc_configs, cross_chain_native_wallet_snapshot
 from app.services.cross_chain_tokens import parse_chain_token_configs, cross_chain_erc20_snapshot
@@ -91,6 +92,7 @@ derivatives_signal_store = DerivativesSignalStore(settings.derivatives_signal_da
 derivatives_ratio_store = DerivativesRatioStore(settings.derivatives_ratio_database_path)
 market_confluence_store = MarketConfluenceStore(settings.market_confluence_database_path)
 market_confluence_performance = MarketConfluencePerformance(market_confluence_store, historical_kline_store)
+phase1_enrichment_store = PhaseOneEnrichmentStore(settings.phase1_enrichment_database_path)
 historical_collector: HistoricalKlineCollector | None = None
 derivatives_collector: DerivativesHistoryCollector | None = None
 _research_phase_cache: ContextVar[dict[str, dict[str, Any]] | None] = ContextVar(
@@ -2209,6 +2211,7 @@ async def research_phase_one_enrichment(
     symbols: str = Query(default="BTCUSDT,ETHUSDT", min_length=1, max_length=300),
     interval: Literal["1h", "4h", "1d"] = "1h",
     kline_limit: int = Query(default=25, ge=5, le=100),
+    run_id: str | None = Query(default=None, min_length=3, max_length=100),
 ) -> dict:
     """Collect bounded depth, historical-volume, and descriptive market-cap evidence."""
     requested = list(dict.fromkeys(value.strip().upper() for value in symbols.split(",") if value.strip()))
@@ -2267,11 +2270,20 @@ async def research_phase_one_enrichment(
 
     results = await asyncio.gather(*(enrich(symbol) for symbol in requested))
     status = "COMPLETED" if all(item.get("status") == "COMPLETED" for item in results) else "INCOMPLETE"
+    if run_id:
+        if phase1_enrichment_store.get_run(run_id) is None:
+            raise HTTPException(status_code=404, detail="Unknown Phase 1 enrichment run_id.")
+        phase1_enrichment_store.save_results(run_id, results)
+        persisted_summary = phase1_enrichment_store.summary(run_id)
+    else:
+        persisted_summary = None
     return {
         "phase_number": 1,
         "phase_name": PHASE_NAMES[0],
         "phase_status": "INCOMPLETE",
         "enrichment_status": status,
+        "run_id": run_id,
+        "persisted_summary": persisted_summary,
         "requested_symbols": requested,
         "results": results,
         "candidate_selection_allowed": False,
@@ -2281,6 +2293,77 @@ async def research_phase_one_enrichment(
             "This bounded enrichment covers at most 25 requested symbols and does not establish all-pair Phase 1 coverage.",
             "Market-cap evidence uses the first 100 CoinPaprika public markets and may be unavailable for lower-ranked assets.",
             "The returned depth is a REST snapshot and the volume ratio is descriptive historical evidence, not a signal.",
+        ],
+    }
+
+
+@app.get("/api/v1/research/phase-1/enrichment/coverage", tags=["research"])
+async def research_phase_one_enrichment_coverage(
+    quote_asset: str = Query(default="USDT", min_length=2, max_length=12),
+    interval: Literal["1h", "4h", "1d"] = "1h",
+    kline_limit: int = Query(default=25, ge=5, le=100),
+    run_id: str | None = Query(default=None, min_length=3, max_length=100),
+    offset: int = Query(default=0, ge=0),
+    chunk_size: int = Query(default=25, ge=1, le=25),
+) -> dict:
+    """Persist one safe chunk from a live, comparable quote-asset universe."""
+    quote = quote_asset.strip().upper()
+    if run_id:
+        run = phase1_enrichment_store.get_run(run_id)
+        if run is None:
+            raise HTTPException(status_code=404, detail="Unknown Phase 1 enrichment run_id.")
+        if run["quote_asset"] != quote or run["interval"] != interval or int(run["kline_limit"]) != kline_limit:
+            raise HTTPException(status_code=409, detail="run_id parameters do not match this coverage request.")
+        universe = run["universe"]
+    else:
+        phase_one = await research_phase_one(
+            mode="spot", quote_asset=quote, min_quote_volume=0.0, perpetual_only=False,
+        )
+        coverage = phase_one.get("coverage_accounting", {}).get("spot", {})
+        if phase_one.get("phase_status") == "BLOCKED":
+            return {
+                "phase_number": 1, "phase_name": PHASE_NAMES[0], "phase_status": "BLOCKED",
+                "run_id": None, "coverage": None, "candidate_selection_allowed": False,
+                "final_ranking_allowed": False, "error": coverage.get("error") or "UPSTREAM_UNAVAILABLE",
+            }
+        rows = phase_one.get("market_results", {}).get("spot", [])
+        universe = [
+            row["symbol"] for row in sorted(
+                (row for row in rows if isinstance(row, dict) and row.get("symbol")),
+                key=lambda row: float(row.get("quote_volume_24h") or 0), reverse=True,
+            )
+        ]
+        if not universe:
+            raise HTTPException(status_code=503, detail="No eligible symbols were returned by the live Binance scan.")
+        run = phase1_enrichment_store.create_run(
+            market="SPOT", quote_asset=quote, interval=interval,
+            kline_limit=kline_limit, symbols=universe,
+        )
+        run_id = run["run_id"]
+
+    chunk = universe[offset:offset + chunk_size]
+    if chunk:
+        await research_phase_one_enrichment(
+            symbols=",".join(chunk), interval=interval, kline_limit=kline_limit, run_id=run_id,
+        )
+    summary = phase1_enrichment_store.summary(run_id)
+    return {
+        "phase_number": 1,
+        "phase_name": PHASE_NAMES[0],
+        "phase_status": summary["phase_status"],
+        "run_id": run_id,
+        "requested_offset": offset,
+        "requested_chunk_size": chunk_size,
+        "chunk_symbols": chunk,
+        "coverage": summary,
+        "candidate_selection_allowed": False,
+        "final_ranking_allowed": False,
+        "trading_enabled": False,
+        "probability_status": "NOT_ESTABLISHED",
+        "limitations": [
+            "Each request persists at most 25 symbols; repeat with the same run_id and increasing offset.",
+            "Required coverage includes valid depth, historical volume candles and market-cap evidence for every symbol.",
+            "Partial coverage never unlocks candidate selection, ranking, probability, report or decision.",
         ],
     }
 

@@ -3,6 +3,7 @@ import pytest
 
 from app import main
 from app.main import app
+from app.services.phase1_enrichment_store import PhaseOneEnrichmentStore
 
 client = TestClient(app)
 
@@ -55,6 +56,54 @@ def test_phase_one_preserves_optional_quote_asset_filter(monkeypatch):
     assert response.status_code == 200
     assert captured["quote_asset"] == "usdt"
     assert response.json()["quote_asset_filter"] == "USDT"
+
+
+def test_phase_one_coverage_persists_chunks_without_unlocking_gate(monkeypatch, tmp_path):
+    store = PhaseOneEnrichmentStore(str(tmp_path / "phase1.sqlite3"))
+    monkeypatch.setattr(main, "phase1_enrichment_store", store)
+
+    async def fake_phase_one(**kwargs):
+        return {
+            "phase_status": "INCOMPLETE",
+            "coverage_accounting": {"spot": {"status": "COMPLETED"}},
+            "market_results": {"spot": [
+                {"symbol": "AAAUSDT", "quote_volume_24h": 3},
+                {"symbol": "BBBUSDT", "quote_volume_24h": 2},
+            ]},
+        }
+
+    async def fake_enrichment(*, symbols, interval, kline_limit, run_id=None):
+        results = []
+        for symbol in symbols.split(","):
+            results.append({
+                "symbol": symbol, "status": "COMPLETED",
+                "order_book": {"status": "COMPLETED"},
+                "volume_evidence": {"candle_count": 5},
+                "market_cap_evidence": {"status": "AVAILABLE"},
+            })
+        store.save_results(run_id, results)
+        return {"results": results}
+
+    monkeypatch.setattr(main, "research_phase_one", fake_phase_one)
+    monkeypatch.setattr(main, "research_phase_one_enrichment", fake_enrichment)
+
+    first = client.get("/api/v1/research/phase-1/enrichment/coverage?quote_asset=USDT&chunk_size=1")
+    assert first.status_code == 200
+    payload = first.json()
+    assert payload["coverage"]["processed_symbols"] == 1
+    assert payload["phase_status"] == "INCOMPLETE"
+    assert payload["candidate_selection_allowed"] is False
+
+    second = client.get(
+        "/api/v1/research/phase-1/enrichment/coverage",
+        params={"quote_asset": "USDT", "run_id": payload["run_id"], "offset": 1, "chunk_size": 1},
+    )
+    assert second.status_code == 200
+    second_payload = second.json()
+    assert second_payload["coverage"]["processed_symbols"] == 2
+    assert second_payload["coverage"]["required_evidence_complete_symbols"] == 2
+    assert second_payload["phase_status"] == "COMPLETED"
+    assert second_payload["final_ranking_allowed"] is False
 
 
 def test_phase_one_futures_runs_both_contract_families(monkeypatch):

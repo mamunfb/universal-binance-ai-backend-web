@@ -35,6 +35,7 @@ class Settings(BaseSettings):
     derivatives_signal_database_path: str = "data/derivatives_signals.sqlite3"
     derivatives_ratio_database_path: str = "data/derivatives_ratios.sqlite3"
     market_confluence_database_path: str = "data/market_confluence.sqlite3"
+    phase1_enrichment_database_path: str = "data/phase1_enrichment.sqlite3"
     derivatives_collector_enabled: bool = False
     derivatives_collector_jobs: str = "[]"
     derivatives_collector_poll_seconds: int = 60

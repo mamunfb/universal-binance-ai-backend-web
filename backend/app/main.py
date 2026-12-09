@@ -986,6 +986,33 @@ async def research_phase_fourteen(
     ]}
 
 
+@app.get("/api/v1/research/phase-15", tags=["research"])
+async def research_phase_fifteen(
+    mode: Literal["spot", "futures"] = "spot",
+    symbol: str = "BTCUSDT",
+) -> dict:
+    """Keep probability and forecasting blocked until a validated model exists."""
+    generated_at = datetime.now(timezone.utc).isoformat()
+    phase_fourteen = await research_phase_fourteen(mode=mode, symbol=symbol)
+    base = {
+        "phase_number": 15, "phase_name": PHASE_NAMES[14], "generated_at_utc": generated_at,
+        "mode": mode, "symbol": symbol.upper(), "phase_14_status": phase_fourteen.get("phase_status"),
+        "candidate_selection_allowed": False, "final_ranking_allowed": False,
+        "trading_enabled": False, "probability_status": "NOT_ESTABLISHED",
+        "forecast": None, "probability": None, "model_status": "NOT_CONFIGURED",
+    }
+    if phase_fourteen.get("phase_status") in {"BLOCKED", "FAILED", "INCOMPLETE"}:
+        return {**base, "phase_status": phase_fourteen.get("phase_status"), "data_readiness": "BLOCKED_BY_PREREQUISITE", "limitations": [
+            "No probability or forecast is produced because Phase 14 historical validation is blocked or incomplete.",
+            "A descriptive or historical result is not converted into a forward probability.",
+        ]}
+    return {**base, "phase_status": "BLOCKED", "data_readiness": "VALIDATED_MODEL_UNAVAILABLE", "limitations": [
+        "No validated predictive model with documented target, calibration, out-of-sample evaluation, drift monitoring, and reproducible training data is configured.",
+        "LLM or heuristic narrative is not used as a numerical probability or price forecast.",
+        "No probability, confidence score, expected return, candidate selection, ranking, BUY, WAIT, NO TRADE, or trading instruction is produced.",
+    ]}
+
+
 @app.get("/api/v1/news/catalysts", tags=["news"])
 async def news_catalysts(
     symbols: str = "BTC,ETH",

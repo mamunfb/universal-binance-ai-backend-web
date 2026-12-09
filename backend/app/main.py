@@ -2123,16 +2123,17 @@ async def research_phase_readiness() -> dict:
 @app.get("/api/v1/research/phase-1", tags=["research"])
 async def research_phase_one(
     mode: Literal["spot", "futures"] = "spot",
+    quote_asset: str | None = Query(default=None, min_length=2, max_length=12),
     min_quote_volume: float = Query(default=0.0, ge=0.0),
     perpetual_only: bool = False,
 ) -> dict:
     """Execute Phase 1 market coverage accounting without selecting trade candidates."""
     if mode == "spot":
-        scans = {"spot": await scan_spot_markets(get_spot_provider(), None, min_quote_volume)}
+        scans = {"spot": await scan_spot_markets(get_spot_provider(), quote_asset, min_quote_volume)}
     else:
         usdm, coinm = await asyncio.gather(
-            scan_futures_markets(get_futures_provider("USD_M"), None, min_quote_volume, perpetual_only),
-            scan_futures_markets(get_futures_provider("COIN_M"), None, min_quote_volume, perpetual_only),
+            scan_futures_markets(get_futures_provider("USD_M"), quote_asset, min_quote_volume, perpetual_only),
+            scan_futures_markets(get_futures_provider("COIN_M"), quote_asset, min_quote_volume, perpetual_only),
         )
         scans = {"usdm": usdm, "coinm": coinm}
 
@@ -2184,6 +2185,7 @@ async def research_phase_one(
         "phase_name": PHASE_NAMES[0],
         "phase_status": phase_status,
         "mode": mode,
+        "quote_asset_filter": quote_asset.strip().upper() if quote_asset else None,
         "generated_at_utc": generated_at,
         "source_urls": [
             "https://api.binance.com/api/v3/exchangeInfo" if mode == "spot" else "https://fapi.binance.com/fapi/v1/exchangeInfo",

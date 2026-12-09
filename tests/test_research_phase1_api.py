@@ -43,6 +43,20 @@ def test_phase_one_spot_reports_incomplete_metrics_without_candidates(monkeypatc
     assert payload["missing_metrics"] == ["market_cap", "order_book_depth"]
 
 
+def test_phase_one_preserves_optional_quote_asset_filter(monkeypatch):
+    captured = {}
+
+    async def fake_scan(provider, quote_asset, min_quote_volume):
+        captured["quote_asset"] = quote_asset
+        return _scan()
+
+    monkeypatch.setattr(main, "scan_spot_markets", fake_scan)
+    response = client.get("/api/v1/research/phase-1?mode=spot&quote_asset=usdt")
+    assert response.status_code == 200
+    assert captured["quote_asset"] == "usdt"
+    assert response.json()["quote_asset_filter"] == "USDT"
+
+
 def test_phase_one_futures_runs_both_contract_families(monkeypatch):
     async def fake_scan(provider, *args):
         return {**_scan(), "total_available_contracts": 4, "unique_underlying_count": 3}

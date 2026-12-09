@@ -93,6 +93,15 @@ async def scan_spot_markets(
         if quote and item.get("quoteAsset") != quote:
             excluded["QUOTE_ASSET_FILTERED"] = excluded.get("QUOTE_ASSET_FILTERED", 0) + 1
             continue
+        ticker = ticker_by_symbol.get(item.get("symbol"))
+        if (
+            isinstance(ticker, dict)
+            and _number(ticker.get("lastPrice")) == 0
+            and _number(ticker.get("quoteVolume")) == 0
+            and _number(ticker.get("priceChangePercent")) == 0
+        ):
+            excluded["NO_24H_TRADING_ACTIVITY"] = excluded.get("NO_24H_TRADING_ACTIVITY", 0) + 1
+            continue
         eligible.append(item)
 
     results: list[dict[str, Any]] = []

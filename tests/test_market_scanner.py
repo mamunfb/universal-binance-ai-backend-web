@@ -52,6 +52,27 @@ async def test_scan_applies_minimum_quote_volume():
     assert result["matched_symbols"] == 0
 
 
+async def test_scan_excludes_zero_activity_ticker_transparently():
+    class InactiveProvider(FakeProvider):
+        async def exchange_info(self):
+            data = await super().exchange_info()
+            data["symbols"][0]["symbol"] = "INACTIVEUSDT"
+            return data
+
+        async def all_24h_tickers(self):
+            return [{
+                "symbol": "INACTIVEUSDT",
+                "lastPrice": "0",
+                "priceChangePercent": "0",
+                "quoteVolume": "0",
+            }]
+
+    result = await scan_spot_markets(InactiveProvider(), quote_asset="USDT")
+    assert result["eligible_symbols"] == 0
+    assert result["matched_symbols"] == 0
+    assert result["excluded_pair_counts"]["NO_24H_TRADING_ACTIVITY"] == 1
+
+
 class IncompleteProvider:
     async def exchange_info(self):
         return {

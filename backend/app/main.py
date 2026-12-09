@@ -1013,6 +1013,34 @@ async def research_phase_fifteen(
     ]}
 
 
+@app.get("/api/v1/research/phase-16", tags=["research"])
+async def research_phase_sixteen(
+    mode: Literal["spot", "futures"] = "spot",
+    symbol: str = "BTCUSDT",
+) -> dict:
+    """Expose risk/timing readiness without inventing a setup or entry window."""
+    generated_at = datetime.now(timezone.utc).isoformat()
+    phase_fifteen = await research_phase_fifteen(mode=mode, symbol=symbol)
+    base = {
+        "phase_number": 16, "phase_name": PHASE_NAMES[15], "generated_at_utc": generated_at,
+        "mode": mode, "symbol": symbol.upper(), "phase_15_status": phase_fifteen.get("phase_status"),
+        "candidate_selection_allowed": False, "final_ranking_allowed": False,
+        "trading_enabled": False, "probability_status": "NOT_ESTABLISHED",
+        "risk_plan": None, "timing": None,
+    }
+    if phase_fifteen.get("phase_status") in {"BLOCKED", "FAILED", "INCOMPLETE"}:
+        return {**base, "phase_status": phase_fifteen.get("phase_status"), "data_readiness": "BLOCKED_BY_PREREQUISITE", "limitations": [
+            "No risk plan or conditional timing is promoted because Phase 15 probability/forecasting is blocked or incomplete.",
+            "No entry, stop, target, position size, leverage, liquidation price, BUY, WAIT, NO TRADE, or execution instruction is produced.",
+        ]}
+    return {**base, "phase_status": "INCOMPLETE", "data_readiness": "USER_INPUT_REQUIRED", "limitations": [
+        "Risk arithmetic requires explicit user-supplied market, direction, entry, stop, targets, cost assumptions, and—when sizing—capital and risk percentage.",
+        "Conditional timing requires supplied analysis and entry-window timestamps; the system does not forecast an entry window.",
+        "Existing arithmetic utilities do not perform live price, exchange-filter, liquidation-tier, slippage, or execution validation.",
+        "No candidate selection, ranking, probability, BUY, WAIT, NO TRADE, or trading instruction is produced.",
+    ]}
+
+
 @app.get("/api/v1/news/catalysts", tags=["news"])
 async def news_catalysts(
     symbols: str = "BTC,ETH",

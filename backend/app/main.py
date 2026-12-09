@@ -899,6 +899,47 @@ async def research_phase_twelve(
     ]}
 
 
+@app.get("/api/v1/research/phase-13", tags=["research"])
+async def research_phase_thirteen(
+    mode: Literal["spot", "futures"] = "spot",
+    symbols: str = Query(default="BTCUSDT,ETHUSDT", min_length=1, max_length=1000),
+) -> dict:
+    """Confirm descriptive multi-timeframe structure only after Phase 12 gating."""
+    generated_at = datetime.now(timezone.utc).isoformat()
+    phase_twelve = await research_phase_twelve(mode=mode, symbol=symbols.split(",")[0].strip() or "BTCUSDT")
+    base = {
+        "phase_number": 13, "phase_name": PHASE_NAMES[12], "generated_at_utc": generated_at,
+        "mode": mode, "phase_12_status": phase_twelve.get("phase_status"),
+        "candidate_selection_allowed": False, "final_ranking_allowed": False,
+        "trading_enabled": False, "probability_status": "NOT_ESTABLISHED",
+        "analyses": [],
+    }
+    if phase_twelve.get("phase_status") in {"BLOCKED", "FAILED", "INCOMPLETE"}:
+        return {**base, "phase_status": phase_twelve.get("phase_status"), "data_readiness": "BLOCKED_BY_PREREQUISITE", "limitations": [
+            "No multi-timeframe confirmation is promoted because Phase 12 prerequisite evidence is blocked or incomplete.",
+            "No alignment is a forecast, probability, candidate ranking, BUY, WAIT, NO TRADE, or trading instruction.",
+        ]}
+    if mode != "spot":
+        return {**base, "phase_status": "INCOMPLETE", "data_readiness": "SPOT_ANALYZER_ONLY", "limitations": [
+            "This implementation uses the Binance Spot multi-timeframe candle analyzer; Futures-specific confirmation is not claimed.",
+            "Spot evidence is not substituted for Futures evidence.",
+            "No candidate selection, ranking, probability, BUY, WAIT, NO TRADE, or trading instruction is produced.",
+        ]}
+    requested = list(dict.fromkeys(value.strip().upper() for value in symbols.split(",") if value.strip()))[:25]
+    analyses: list[dict[str, Any]] = []
+    for symbol in requested:
+        try:
+            analyses.append(await analyze_multiple_timeframes(get_spot_provider(), symbol))
+        except Exception as exc:
+            analyses.append({"status": "FAILED", "symbol": symbol, "error": "UPSTREAM_UNAVAILABLE", "error_type": type(exc).__name__})
+    phase_status = "COMPLETED" if analyses and all(item.get("status") == "COMPLETED" for item in analyses) else "INCOMPLETE"
+    return {**base, "phase_status": phase_status, "data_readiness": "BINANCE_SPOT_MULTI_TIMEFRAME", "analyzed_symbol_count": len(analyses), "analyses": analyses, "limitations": [
+        "Alignment is descriptive historical candle evidence from the requested Binance Spot intervals, not a forecast or standalone trade signal.",
+        "Timeframes share overlapping data and are not independent confirmations; upstream gaps remain INCOMPLETE or FAILED.",
+        "No candidate selection, ranking, probability, BUY, WAIT, NO TRADE, or trading instruction is produced.",
+    ]}
+
+
 @app.get("/api/v1/news/catalysts", tags=["news"])
 async def news_catalysts(
     symbols: str = "BTC,ETH",

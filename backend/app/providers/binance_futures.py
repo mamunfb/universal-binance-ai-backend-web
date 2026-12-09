@@ -7,29 +7,56 @@ class BinanceFuturesProvider:
     """Async public-data client for Binance USDⓈ-M and COIN-M futures."""
 
     BASE_URLS = {
-        "USD_M": "https://fapi.binance.com",
-        "COIN_M": "https://dapi.binance.com",
+        "USD_M": (
+            "https://fapi.binance.com",
+            "https://fapi1.binance.com",
+            "https://fapi2.binance.com",
+            "https://fapi3.binance.com",
+        ),
+        "COIN_M": (
+            "https://dapi.binance.com",
+            "https://dapi1.binance.com",
+            "https://dapi2.binance.com",
+            "https://dapi3.binance.com",
+        ),
     }
+
+    RETRY_STATUS_CODES = {418, 429, 500, 502, 503, 504}
 
     def __init__(self, market: str, timeout_seconds: float = 15.0) -> None:
         normalized = market.upper().replace("-", "_")
         if normalized not in self.BASE_URLS:
             raise ValueError("market must be USD_M or COIN_M")
         self.market = normalized
-        self.base_url = self.BASE_URLS[normalized]
+        self.base_urls = self.BASE_URLS[normalized]
+        self.base_url = self.base_urls[0]
         self.timeout_seconds = timeout_seconds
         self.prefix = "/fapi/v1" if normalized == "USD_M" else "/dapi/v1"
 
     async def _get(self, path: str, params: dict[str, Any] | None = None) -> Any:
         timeout = httpx.Timeout(self.timeout_seconds)
-        async with httpx.AsyncClient(
-            base_url=self.base_url,
-            timeout=timeout,
-            headers={"User-Agent": "universal-binance-ai-backend/0.1.0"},
-        ) as client:
-            response = await client.get(path, params=params)
-            response.raise_for_status()
-            return response.json()
+        last_error: Exception | None = None
+        for base_url in self.base_urls:
+            try:
+                async with httpx.AsyncClient(
+                    base_url=base_url,
+                    timeout=timeout,
+                    headers={"User-Agent": "universal-binance-ai-backend/0.1.0"},
+                ) as client:
+                    response = await client.get(path, params=params)
+                    status_code = getattr(response, "status_code", None)
+                    response.raise_for_status()
+                    self.base_url = base_url
+                    return response.json()
+            except httpx.HTTPStatusError as exc:
+                last_error = exc
+                if exc.response.status_code not in self.RETRY_STATUS_CODES:
+                    raise
+            except httpx.RequestError as exc:
+                last_error = exc
+        if last_error is not None:
+            raise last_error
+        raise RuntimeError("No Binance Futures API host configured")
 
     async def price_ticker(self, symbol: str) -> dict[str, Any]:
         if not symbol or not symbol.strip():

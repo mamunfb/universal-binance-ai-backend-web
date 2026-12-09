@@ -192,7 +192,18 @@ async def scan_spot_markets(
 
 async def _fetch_inputs(provider: BinanceSpotProvider) -> tuple[dict[str, Any], list[dict[str, Any]], list[dict[str, Any]], str | None]:
     import asyncio
-    exchange_info, tickers = await asyncio.gather(provider.exchange_info(), provider.all_24h_tickers())
+    exchange_info = await provider.exchange_info()
+    symbols = [
+        item.get("symbol")
+        for item in (exchange_info.get("symbols") or [])
+        if isinstance(item, dict) and item.get("symbol")
+    ] if isinstance(exchange_info, dict) else []
+    try:
+        tickers = await provider.all_24h_tickers(symbols)
+    except TypeError:
+        # Keep compatibility with small test/dummy providers using the older
+        # no-argument method signature.
+        tickers = await provider.all_24h_tickers()
     try:
         books = await provider.all_book_tickers()
         return exchange_info, tickers, books, None

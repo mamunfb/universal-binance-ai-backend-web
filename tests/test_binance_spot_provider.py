@@ -1,3 +1,5 @@
+import json
+
 import pytest
 
 from app.providers.binance_spot import BinanceSpotProvider
@@ -109,3 +111,21 @@ async def test_spot_price_ticker_uses_symbol_query_parameter(monkeypatch):
     result = await BinanceSpotProvider("https://spot.example.test").price_ticker("btcusdt")
     assert result == {"symbol": "BTCUSDT", "price": "100"}
     assert clients[0].calls == [("/api/v3/ticker/price", {"symbol": "BTCUSDT"})]
+
+
+async def test_spot_24h_tickers_batches_symbols_for_restricted_data_api(monkeypatch):
+    clients = []
+
+    def client_factory(**kwargs):
+        client = FakeAsyncClient(**kwargs)
+        clients.append(client)
+        return client
+
+    monkeypatch.setattr("app.providers.binance_spot.httpx.AsyncClient", client_factory)
+    symbols = [f"COIN{index}USDT" for index in range(101)]
+    await BinanceSpotProvider("https://data-api.binance.vision").all_24h_tickers(symbols)
+
+    assert len(clients) == 2
+    assert clients[0].calls[0][0] == "/api/v3/ticker/24hr"
+    assert len(json.loads(clients[0].calls[0][1]["symbols"])) == 100
+    assert len(json.loads(clients[1].calls[0][1]["symbols"])) == 1

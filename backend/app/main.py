@@ -865,6 +865,40 @@ async def research_phase_eleven(
             ]}
 
 
+@app.get("/api/v1/research/phase-12", tags=["research"])
+async def research_phase_twelve(
+    mode: Literal["spot", "futures"] = "spot",
+    symbol: str = "BTCUSDT",
+) -> dict:
+    """Expose manipulation-anomaly evidence readiness without declaring manipulation."""
+    generated_at = datetime.now(timezone.utc).isoformat()
+    phase_four = await research_phase_four(mode=mode, symbols="BTC,ETH")
+    base = {
+        "phase_number": 12, "phase_name": PHASE_NAMES[11], "generated_at_utc": generated_at,
+        "mode": mode, "symbol": symbol.upper(), "phase_4_status": phase_four.get("phase_status"),
+        "candidate_selection_allowed": False, "final_ranking_allowed": False,
+        "trading_enabled": False, "probability_status": "NOT_ESTABLISHED",
+        "manipulation_conclusion": "NOT_ESTABLISHED", "anomaly_candidates": [],
+    }
+    if phase_four.get("phase_status") in {"BLOCKED", "FAILED", "INCOMPLETE"}:
+        return {**base, "phase_status": phase_four.get("phase_status"), "data_readiness": "BLOCKED_BY_PREREQUISITE", "limitations": [
+            "No manipulation-anomaly analysis is promoted because Phase 4 prerequisite evidence is blocked or incomplete.",
+            "No anomaly is treated as proof of spoofing, wash trading, layering, intent, or manipulation.",
+        ]}
+    order_book_ready = bool(settings.order_book_collector_enabled)
+    trade_ready = bool(settings.aggregate_trade_collector_enabled)
+    phase_status = "COMPLETED" if order_book_ready and trade_ready else "INCOMPLETE"
+    return {**base, "phase_status": phase_status, "data_readiness": {
+        "order_book_stream": "CONFIGURED" if order_book_ready else "NOT_CONFIGURED",
+        "aggregate_trade_stream": "CONFIGURED" if trade_ready else "NOT_CONFIGURED",
+        "historical_sweep_or_anomaly_result": "NOT_RUN",
+    }, "limitations": [
+        "The detector requires locally captured order-book and aggregate-trade history; missing streams prevent a reliable result.",
+        "Sweep, depth-change and flow patterns are heuristic anomaly candidates, not proof of manipulation or participant intent.",
+        "No validated manipulation classifier, false-positive rate, probability, candidate selection, ranking, BUY, WAIT, NO TRADE, or trading instruction is produced.",
+    ]}
+
+
 @app.get("/api/v1/news/catalysts", tags=["news"])
 async def news_catalysts(
     symbols: str = "BTC,ETH",

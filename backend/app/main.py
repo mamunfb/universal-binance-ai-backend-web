@@ -2303,7 +2303,7 @@ async def research_phase_one_enrichment_coverage(
     interval: Literal["1h", "4h", "1d"] = "1h",
     kline_limit: int = Query(default=25, ge=5, le=100),
     run_id: str | None = Query(default=None, min_length=3, max_length=100),
-    offset: int = Query(default=0, ge=0),
+    offset: int | None = Query(default=None, ge=0),
     chunk_size: int = Query(default=25, ge=1, le=25),
 ) -> dict:
     """Persist one safe chunk from a live, comparable quote-asset universe."""
@@ -2335,12 +2335,18 @@ async def research_phase_one_enrichment_coverage(
         ]
         if not universe:
             raise HTTPException(status_code=503, detail="No eligible symbols were returned by the live Binance scan.")
-        run = phase1_enrichment_store.create_run(
+        run = phase1_enrichment_store.find_latest_run(
+            market="SPOT", quote_asset=quote, interval=interval,
+            kline_limit=kline_limit, symbols=universe,
+        ) or phase1_enrichment_store.create_run(
             market="SPOT", quote_asset=quote, interval=interval,
             kline_limit=kline_limit, symbols=universe,
         )
         run_id = run["run_id"]
 
+    if offset is None:
+        existing = {item["symbol"] for item in phase1_enrichment_store.summary(run_id)["symbols"]}
+        offset = next((index for index, symbol in enumerate(universe) if symbol not in existing), len(universe))
     chunk = universe[offset:offset + chunk_size]
     if chunk:
         await research_phase_one_enrichment(
@@ -2361,7 +2367,7 @@ async def research_phase_one_enrichment_coverage(
         "trading_enabled": False,
         "probability_status": "NOT_ESTABLISHED",
         "limitations": [
-            "Each request persists at most 25 symbols; repeat with the same run_id and increasing offset.",
+            "Each request persists at most 25 symbols and automatically resumes at the first unprocessed symbol.",
             "Required coverage includes valid depth, historical volume candles and market-cap evidence for every symbol.",
             "Partial coverage never unlocks candidate selection, ranking, probability, report or decision.",
         ],

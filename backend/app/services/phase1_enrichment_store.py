@@ -100,6 +100,23 @@ class PhaseOneEnrichmentStore:
         result["universe"] = json.loads(result.pop("universe_json"))
         return result
 
+    def find_latest_run(
+        self, *, market: str, quote_asset: str, interval: str,
+        kline_limit: int, symbols: list[str],
+    ) -> dict[str, Any] | None:
+        universe_hash = self._universe_hash(
+            list(dict.fromkeys(symbol.upper() for symbol in symbols if symbol.strip()))
+        )
+        with self._connect() as connection:
+            connection.row_factory = sqlite3.Row
+            row = connection.execute(
+                """SELECT run_id FROM phase1_enrichment_runs
+                   WHERE market=? AND quote_asset=? AND interval=? AND kline_limit=?
+                     AND universe_hash=? ORDER BY updated_at DESC LIMIT 1""",
+                (market.upper(), quote_asset.upper(), interval, kline_limit, universe_hash),
+            ).fetchone()
+        return self.get_run(row[0]) if row else None
+
     @staticmethod
     def _required_complete(payload: dict[str, Any]) -> bool:
         order_book = payload.get("order_book") or {}

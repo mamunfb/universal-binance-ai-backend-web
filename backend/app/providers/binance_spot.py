@@ -1,3 +1,4 @@
+import asyncio
 import json
 from typing import Any
 
@@ -70,12 +71,15 @@ class BinanceSpotProvider:
             return data
         requested = [str(symbol).upper() for symbol in symbols if str(symbol).strip()]
         batches = [requested[index:index + 100] for index in range(0, len(requested), 100)]
-        tickers: list[dict[str, Any]] = []
-        for batch in batches:
-            data = await self._get(
+        responses = await asyncio.gather(*(
+            self._get(
                 "/api/v3/ticker/24hr",
                 {"symbols": json.dumps(batch, separators=(",", ":"))},
             )
+            for batch in batches
+        ))
+        tickers: list[dict[str, Any]] = []
+        for data in responses:
             if not isinstance(data, list):
                 raise ValueError("Unexpected Binance 24hr ticker response")
             tickers.extend(item for item in data if isinstance(item, dict))

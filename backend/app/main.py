@@ -2133,6 +2133,7 @@ async def research_phase_one(
             "scanned_symbols": item.get("scanned_symbols", 0),
             "matched_symbols": item.get("matched_symbols", 0),
             "failed_symbols": item.get("failed_symbols", 0),
+            "excluded_pair_counts": item.get("excluded_pair_counts", {}),
             "failure_reason_counts": item.get("failure_reason_counts", {}),
             "failed_symbol_examples": item.get("failed_symbol_examples", [])[:10],
             "unique_assets": item.get("unique_coin_count", item.get("unique_underlying_count", 0)),

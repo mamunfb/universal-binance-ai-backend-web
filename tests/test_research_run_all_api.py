@@ -1,0 +1,41 @@
+from fastapi.testclient import TestClient
+import pytest
+from app import main
+from app.main import app
+
+client = TestClient(app)
+
+@pytest.fixture(autouse=True)
+def disable_private_api_auth_for_unit_tests(monkeypatch):
+    monkeypatch.setattr(main.settings, "app_env", "development")
+    monkeypatch.setattr(main.settings, "personal_api_key", "")
+    monkeypatch.setattr(main.settings, "ai_client_api_keys", "{}")
+
+def test_run_all_stops_at_first_blocked_phase(monkeypatch):
+    calls = []
+    async def blocked_phase_one(**kwargs):
+        calls.append(1)
+        return {"phase_status": "BLOCKED"}
+    async def should_not_run(**kwargs):
+        raise AssertionError("later phase must not run after a blocked phase")
+    monkeypatch.setattr(main, "research_phase_one", blocked_phase_one)
+    monkeypatch.setattr(main, "research_phase_two", should_not_run)
+    payload = client.get("/api/v1/research/run-all?mode=spot&symbol=BTCUSDT").json()
+    assert payload["run_status"] == "STOPPED"
+    assert payload["executed_phase_count"] == 1
+    assert payload["stopped_at_phase"] == 1
+    assert payload["phase_results"][0]["phase_status"] == "BLOCKED"
+    assert payload["candidate_board"] == []
+    assert payload["final_ranking_allowed"] is False
+    assert calls == [1]
+
+def test_run_all_never_publishes_board_or_decision_when_phase_incomplete(monkeypatch):
+    async def incomplete_phase_one(**kwargs):
+        return {"phase_status": "INCOMPLETE", "data_readiness": "UPSTREAM"}
+    monkeypatch.setattr(main, "research_phase_one", incomplete_phase_one)
+    payload = client.get("/api/v1/research/run-all?mode=futures").json()
+    assert payload["run_status"] == "STOPPED"
+    assert payload["candidate_board"] == []
+    assert payload["report"] is None
+    assert payload["decision"] is None
+    assert payload["probability_status"] == "NOT_ESTABLISHED"

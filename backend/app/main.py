@@ -1147,6 +1147,67 @@ async def research_phase_twenty(
     ]}
 
 
+@app.get("/api/v1/research/run-all", tags=["research"])
+async def research_run_all(
+    mode: Literal["spot", "futures"] = "spot",
+    symbol: str = "BTCUSDT",
+) -> dict:
+    """Run the ordered research gates serially and stop on the first unusable phase."""
+    generated_at = datetime.now(timezone.utc).isoformat()
+    phase_results: list[dict[str, Any]] = []
+    calls = [
+        (1, lambda: research_phase_one(mode=mode)),
+        (2, lambda: research_phase_two()),
+        (3, lambda: research_phase_three()),
+        (4, lambda: research_phase_four(mode=mode)),
+        (5, lambda: research_phase_five()),
+        (6, lambda: research_phase_six(mode=mode, symbols=symbol)),
+        (7, lambda: research_phase_seven(mode=mode, symbols=symbol)),
+        (8, lambda: research_phase_eight(mode=mode)),
+        (9, lambda: research_phase_nine(mode=mode, symbols=symbol)),
+        (10, lambda: research_phase_ten(mode=mode)),
+        (11, lambda: research_phase_eleven(mode=mode)),
+        (12, lambda: research_phase_twelve(mode=mode, symbol=symbol)),
+        (13, lambda: research_phase_thirteen(mode=mode, symbols=symbol)),
+        (14, lambda: research_phase_fourteen(mode=mode, symbol=symbol)),
+        (15, lambda: research_phase_fifteen(mode=mode, symbol=symbol)),
+        (16, lambda: research_phase_sixteen(mode=mode, symbol=symbol)),
+        (17, lambda: research_phase_seventeen(mode=mode)),
+        (18, lambda: research_phase_eighteen(mode=mode)),
+        (19, lambda: research_phase_nineteen(mode=mode)),
+        (20, lambda: research_phase_twenty(mode=mode)),
+    ]
+    stopped_at_phase: int | None = None
+    for number, operation in calls:
+        try:
+            result = await operation()
+        except Exception as exc:
+            result = {"phase_status": "FAILED", "error": "ORCHESTRATOR_PHASE_EXCEPTION", "error_type": type(exc).__name__}
+        status = result.get("phase_status", "FAILED")
+        phase_results.append({
+            "phase_number": number, "phase_name": PHASE_NAMES[number - 1],
+            "phase_status": status, "data_readiness": result.get("data_readiness"),
+        })
+        if status in {"BLOCKED", "FAILED", "INCOMPLETE"}:
+            stopped_at_phase = number
+            break
+    completed = len(phase_results) == 20 and all(item["phase_status"] == "COMPLETED" for item in phase_results)
+    return {
+        "run_status": "COMPLETED" if completed else "STOPPED",
+        "generated_at_utc": generated_at, "mode": mode, "symbol": symbol.upper(),
+        "executed_phase_count": len(phase_results), "stopped_at_phase": stopped_at_phase,
+        "phase_results": phase_results,
+        "candidate_board": [], "candidate_selection_allowed": False,
+        "final_ranking_allowed": False, "trading_enabled": False,
+        "probability_status": "NOT_ESTABLISHED", "report": None, "decision": None,
+        "limitations": [
+            "The orchestrator executes phases serially and stops at the first BLOCKED, FAILED, or INCOMPLETE result.",
+            "This endpoint is read-only and does not populate the rank 1-25 board, produce a report, or create a trading decision.",
+            "Partial or blocked evidence is never converted into a candidate, probability, ranking, BUY, WAIT, NO TRADE, or trading instruction.",
+        ],
+    }
+
+
 @app.get("/api/v1/news/catalysts", tags=["news"])
 async def news_catalysts(
     symbols: str = "BTC,ETH",

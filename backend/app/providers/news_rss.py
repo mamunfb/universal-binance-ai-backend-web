@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import re
 from datetime import datetime, timezone
@@ -99,14 +100,22 @@ class RSSNewsProvider:
         failures: list[dict[str, str]] = []
         try:
             for source in sources:
-                try:
-                    response = await client.get(source["url"])
-                    response.raise_for_status()
-                    results.extend(parse_feed(response.text, source["name"], source["url"]))
-                except Exception as exc:
+                last_error: Exception | None = None
+                for attempt in range(2):
+                    try:
+                        response = await client.get(source["url"])
+                        response.raise_for_status()
+                        results.extend(parse_feed(response.text, source["name"], source["url"]))
+                        last_error = None
+                        break
+                    except Exception as exc:
+                        last_error = exc
+                        if attempt == 0:
+                            await asyncio.sleep(0.2)
+                if last_error is not None:
                     failures.append({
                         "source": source.get("name", "unknown"),
-                        "error": f"{type(exc).__name__}: {str(exc)[:300]}",
+                        "error": f"{type(last_error).__name__}: {str(last_error)[:300]}",
                     })
         finally:
             if owns_client:

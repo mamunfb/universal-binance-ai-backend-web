@@ -74,6 +74,27 @@ async def test_collect_news_marks_items_unverified_and_reports_coverage():
     assert result["items"][0]["matched_symbols"] == ["BTC"]
 
 
+async def test_collect_news_retries_a_transient_source_failure():
+    calls = 0
+
+    def handler(request):
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            return httpx.Response(503, text="temporary failure")
+        return httpx.Response(200, text=RSS)
+
+    transport = httpx.MockTransport(handler)
+    async with httpx.AsyncClient(transport=transport) as client:
+        fetched = await RSSNewsProvider().collect(
+            [{"name": "Example", "url": "https://example.test/rss"}], client=client
+        )
+    assert calls == 2
+    assert fetched["successful_sources"] == 1
+    assert fetched["failed_sources"] == 0
+    assert len(fetched["items"]) == 1
+
+
 async def test_no_sources_is_blocked_not_empty_success():
     result = await collect_news_intelligence(RSSNewsProvider(), [], ["BTC"])
     assert result["status"] == "BLOCKED"

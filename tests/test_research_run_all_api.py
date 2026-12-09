@@ -39,3 +39,16 @@ def test_run_all_never_publishes_board_or_decision_when_phase_incomplete(monkeyp
     assert payload["report"] is None
     assert payload["decision"] is None
     assert payload["probability_status"] == "NOT_ESTABLISHED"
+
+def test_run_all_passes_route_defaults_to_phase_one_callable(monkeypatch):
+    received = {}
+
+    async def blocked_phase_one(**kwargs):
+        received.update(kwargs)
+        return {"phase_status": "BLOCKED"}
+
+    monkeypatch.setattr(main, "research_phase_one", blocked_phase_one)
+    payload = client.get("/api/v1/research/run-all?mode=spot").json()
+
+    assert payload["stopped_at_phase"] == 1
+    assert received == {"mode": "spot", "min_quote_volume": 0.0, "perpetual_only": False}

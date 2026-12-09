@@ -1156,7 +1156,9 @@ async def research_run_all(
     generated_at = datetime.now(timezone.utc).isoformat()
     phase_results: list[dict[str, Any]] = []
     calls = [
-        (1, lambda: research_phase_one(mode=mode)),
+        # Pass route defaults explicitly because these functions are invoked as
+        # callables here, outside FastAPI's dependency/default-value injection.
+        (1, lambda: research_phase_one(mode=mode, min_quote_volume=0.0, perpetual_only=False)),
         (2, lambda: research_phase_two()),
         (3, lambda: research_phase_three()),
         (4, lambda: research_phase_four(mode=mode)),

@@ -2204,14 +2204,14 @@ async def research_phase_one(
 
 @app.get("/api/v1/research/phase-1/enrichment", tags=["research"])
 async def research_phase_one_enrichment(
-    symbols: str = Query(default="BTCUSDT,ETHUSDT", min_length=1, max_length=120),
+    symbols: str = Query(default="BTCUSDT,ETHUSDT", min_length=1, max_length=300),
     interval: Literal["1h", "4h", "1d"] = "1h",
     kline_limit: int = Query(default=25, ge=5, le=100),
 ) -> dict:
     """Collect bounded depth, historical-volume, and descriptive market-cap evidence."""
     requested = list(dict.fromkeys(value.strip().upper() for value in symbols.split(",") if value.strip()))
-    if not requested or len(requested) > 10:
-        raise HTTPException(status_code=422, detail="Provide between 1 and 10 unique symbols.")
+    if not requested or len(requested) > 25:
+        raise HTTPException(status_code=422, detail="Provide between 1 and 25 unique symbols.")
     provider = get_spot_provider()
     semaphore = asyncio.Semaphore(3)
     market_cap_by_asset: dict[str, dict[str, Any]] = {}
@@ -2276,7 +2276,7 @@ async def research_phase_one_enrichment(
         "final_ranking_allowed": False,
         "trading_enabled": False,
         "limitations": [
-            "This bounded enrichment covers at most 10 requested symbols and does not establish all-pair Phase 1 coverage.",
+            "This bounded enrichment covers at most 25 requested symbols and does not establish all-pair Phase 1 coverage.",
             "Market-cap evidence uses the first 100 CoinPaprika public markets and may be unavailable for lower-ranked assets.",
             "The returned depth is a REST snapshot and the volume ratio is descriptive historical evidence, not a signal.",
         ],

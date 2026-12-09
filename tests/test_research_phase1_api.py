@@ -65,3 +65,13 @@ def test_phase_one_is_blocked_when_all_upstream_market_sources_are_unavailable(m
     assert response.status_code == 200
     assert response.json()["phase_status"] == "BLOCKED"
     assert response.json()["coverage_accounting"]["spot"]["error_code"] == "UPSTREAM_UNAVAILABLE"
+
+
+def test_phase_one_maps_exchange_http_block_to_blocked(monkeypatch):
+    async def fake_scan(*args):
+        return {"status": "FAILED", "error": "Client error '418 I'm a teapot' for url https://api3.binance.com"}
+
+    monkeypatch.setattr(main, "scan_spot_markets", fake_scan)
+    response = client.get("/api/v1/research/phase-1?mode=spot")
+    assert response.status_code == 200
+    assert response.json()["phase_status"] == "BLOCKED"

@@ -1226,10 +1226,18 @@ async def research_phase_one(
 
     generated_at = datetime.now(timezone.utc).isoformat()
     scan_values = list(scans.values())
-    all_upstream_failed = bool(scan_values) and all(
-        item.get("status") == "FAILED" and item.get("error_code") == "UPSTREAM_UNAVAILABLE"
-        for item in scan_values
-    )
+    def _is_upstream_block(item: dict[str, Any]) -> bool:
+        error_text = str(item.get("error") or "").lower()
+        return item.get("status") == "FAILED" and (
+            item.get("error_code") == "UPSTREAM_UNAVAILABLE"
+            or "client error '418" in error_text
+            or "client error '403" in error_text
+            or "client error '429" in error_text
+            or "blocked" in error_text
+            or "forbidden" in error_text
+        )
+
+    all_upstream_failed = bool(scan_values) and all(_is_upstream_block(item) for item in scan_values)
     if all_upstream_failed:
         phase_status = "BLOCKED"
     elif any(item.get("status") == "FAILED" for item in scan_values):

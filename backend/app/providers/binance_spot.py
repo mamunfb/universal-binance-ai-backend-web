@@ -1,5 +1,3 @@
-import asyncio
-import json
 from typing import Any
 
 import httpx
@@ -12,7 +10,6 @@ class BinanceSpotProvider:
         "https://api1.binance.com",
         "https://api2.binance.com",
         "https://api3.binance.com",
-        "https://data-api.binance.vision",
     )
 
     def __init__(self, base_url: str, timeout_seconds: float = 15.0) -> None:
@@ -40,7 +37,7 @@ class BinanceSpotProvider:
             except httpx.HTTPStatusError as exc:
                 last_error = exc
                 status_code = exc.response.status_code
-                if status_code not in {418, 429, 451, 500, 502, 503, 504}:
+                if status_code not in {418, 429, 500, 502, 503, 504}:
                     raise
             except httpx.RequestError as exc:
                 last_error = exc
@@ -63,27 +60,11 @@ class BinanceSpotProvider:
             raise ValueError("Unexpected Binance exchangeInfo response")
         return data
 
-    async def all_24h_tickers(self, symbols: list[str] | None = None) -> list[dict[str, Any]]:
-        if symbols is None:
-            data = await self._get("/api/v3/ticker/24hr")
-            if not isinstance(data, list):
-                raise ValueError("Unexpected Binance 24hr ticker response")
-            return data
-        requested = [str(symbol).upper() for symbol in symbols if str(symbol).strip()]
-        batches = [requested[index:index + 100] for index in range(0, len(requested), 100)]
-        responses = await asyncio.gather(*(
-            self._get(
-                "/api/v3/ticker/24hr",
-                {"symbols": json.dumps(batch, separators=(",", ":"))},
-            )
-            for batch in batches
-        ))
-        tickers: list[dict[str, Any]] = []
-        for data in responses:
-            if not isinstance(data, list):
-                raise ValueError("Unexpected Binance 24hr ticker response")
-            tickers.extend(item for item in data if isinstance(item, dict))
-        return tickers
+    async def all_24h_tickers(self) -> list[dict[str, Any]]:
+        data = await self._get("/api/v3/ticker/24hr")
+        if not isinstance(data, list):
+            raise ValueError("Unexpected Binance 24hr ticker response")
+        return data
 
 
     async def all_book_tickers(self) -> list[dict[str, Any]]:

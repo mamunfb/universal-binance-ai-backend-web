@@ -34,4 +34,5 @@ Thumbs.db
 # Runtime data
 logs/
 *.log
+data/
 data/cache/

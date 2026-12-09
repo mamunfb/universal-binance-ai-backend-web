@@ -6,6 +6,15 @@ class Settings(BaseSettings):
     app_env: str = "development"
     personal_api_key: str = ""
     ai_client_api_keys: str = "{}"
+    owner_username: str = "owner"
+    owner_password: str = ""
+    owner_password_hash: str = ""
+    session_secret: str = ""
+    session_ttl_hours: int = 12
+    session_cookie_secure: bool = False
+    login_max_attempts: int = 5
+    login_window_minutes: int = 15
+    login_lock_minutes: int = 15
     log_level: str = "INFO"
     binance_spot_base_url: str = "https://api.binance.com"
     http_timeout_seconds: float = 15.0

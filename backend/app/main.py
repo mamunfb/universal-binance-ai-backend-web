@@ -6,13 +6,14 @@ import json
 from typing import Any, Literal
 from uuid import uuid4
 
-from fastapi import FastAPI, HTTPException, Query, Body, Request
+from fastapi import FastAPI, Form, HTTPException, Query, Body, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse, FileResponse
+from fastapi.responses import HTMLResponse, JSONResponse, FileResponse, RedirectResponse
 from pathlib import Path
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.config import settings
+from app import auth
 from app.indicators import calculate_indicators
 from app.providers.binance_spot import BinanceSpotProvider
 from app.providers.binance_futures import BinanceFuturesProvider
@@ -172,76 +173,88 @@ def _error_payload(
     return payload
 
 
+def _authorize_api_request(request: Request, request_id: str) -> JSONResponse | None:
+    """Authenticate an /api/ request with Bearer keys; return a rejection or None."""
+    configured_key = settings.personal_api_key
+    try:
+        client_keys = json.loads(settings.ai_client_api_keys or "{}")
+        if not isinstance(client_keys, dict) or any(
+            not isinstance(name, str) or not isinstance(key, str)
+            for name, key in client_keys.items()
+        ):
+            raise ValueError("AI_CLIENT_API_KEYS must be a JSON object of client names to keys")
+    except (TypeError, ValueError, json.JSONDecodeError):
+        client_keys = None
+
+    production = settings.app_env.lower() in {"production", "prod"}
+    has_valid_client_keys = (
+        isinstance(client_keys, dict)
+        and all(
+            isinstance(client_keys.get(name), str) and len(client_keys[name]) >= 32
+            for name in ("chatgpt", "gemini", "manus", "claude", "perplexity")
+        )
+    )
+    if production and (
+        client_keys is None
+        or not has_valid_client_keys
+        and len(configured_key) < 32
+    ):
+        response = JSONResponse(
+            status_code=503,
+            content=_error_payload(
+                "AUTH_NOT_CONFIGURED",
+                "Configure strong private API keys for all AI clients or a strong owner key.",
+                request_id=request_id,
+            ),
+        )
+        response.headers["X-Request-ID"] = request_id
+        return response
+
+    if configured_key or client_keys:
+        authorization = request.headers.get("authorization", "")
+        scheme, _, supplied_key = authorization.partition(" ")
+        matched_client = None
+        if scheme.lower() == "bearer" and supplied_key:
+            if isinstance(client_keys, dict):
+                for client_name, client_key in client_keys.items():
+                    if hmac.compare_digest(
+                        supplied_key.encode("utf-8"), client_key.encode("utf-8")
+                    ):
+                        matched_client = client_name
+                        break
+            if configured_key and hmac.compare_digest(
+                supplied_key.encode("utf-8"), configured_key.encode("utf-8")
+            ):
+                matched_client = "owner"
+        if matched_client is None:
+            response = JSONResponse(
+                status_code=401,
+                content=_error_payload(
+                    "UNAUTHORIZED",
+                    "A valid private Bearer API key is required.",
+                    request_id=request_id,
+                ),
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+            response.headers["X-Request-ID"] = request_id
+            return response
+        request.state.ai_client = matched_client
+    return None
+
+
 @app.middleware("http")
 async def request_tracking_middleware(request: Request, call_next):
     request_id = uuid4().hex
     request.state.request_id = request_id
 
     if request.url.path.startswith("/api/"):
-        configured_key = settings.personal_api_key
-        try:
-            client_keys = json.loads(settings.ai_client_api_keys or "{}")
-            if not isinstance(client_keys, dict) or any(
-                not isinstance(name, str) or not isinstance(key, str)
-                for name, key in client_keys.items()
-            ):
-                raise ValueError("AI_CLIENT_API_KEYS must be a JSON object of client names to keys")
-        except (TypeError, ValueError, json.JSONDecodeError):
-            client_keys = None
-
-        production = settings.app_env.lower() in {"production", "prod"}
-        has_valid_client_keys = (
-            isinstance(client_keys, dict)
-            and all(
-                isinstance(client_keys.get(name), str) and len(client_keys[name]) >= 32
-                for name in ("chatgpt", "gemini", "manus", "claude", "perplexity")
-            )
-        )
-        if production and (
-            client_keys is None
-            or not has_valid_client_keys
-            and len(configured_key) < 32
-        ):
-            response = JSONResponse(
-                status_code=503,
-                content=_error_payload(
-                    "AUTH_NOT_CONFIGURED",
-                    "Configure strong private API keys for all AI clients or a strong owner key.",
-                    request_id=request_id,
-                ),
-            )
-            response.headers["X-Request-ID"] = request_id
-            return response
-
-        if configured_key or client_keys:
-            authorization = request.headers.get("authorization", "")
-            scheme, _, supplied_key = authorization.partition(" ")
-            matched_client = None
-            if scheme.lower() == "bearer" and supplied_key:
-                if isinstance(client_keys, dict):
-                    for client_name, client_key in client_keys.items():
-                        if hmac.compare_digest(
-                            supplied_key.encode("utf-8"), client_key.encode("utf-8")
-                        ):
-                            matched_client = client_name
-                            break
-                if configured_key and hmac.compare_digest(
-                    supplied_key.encode("utf-8"), configured_key.encode("utf-8")
-                ):
-                    matched_client = "owner"
-            if matched_client is None:
-                response = JSONResponse(
-                    status_code=401,
-                    content=_error_payload(
-                        "UNAUTHORIZED",
-                        "A valid private Bearer API key is required.",
-                        request_id=request_id,
-                    ),
-                    headers={"WWW-Authenticate": "Bearer"},
-                )
-                response.headers["X-Request-ID"] = request_id
-                return response
-            request.state.ai_client = matched_client
+        session = auth.session_from_request(request)
+        if session is not None:
+            request.state.ai_client = session.get("sub", "owner")
+        else:
+            rejection = _authorize_api_request(request, request_id)
+            if rejection is not None:
+                return rejection
 
     response = await call_next(request)
     response.headers["X-Request-ID"] = request_id
@@ -1604,8 +1617,95 @@ async def get_market_confluence_price_path(
         raise HTTPException(status_code=404 if "not found" in str(exc).lower() else 422, detail=str(exc)) from exc
 
 
+@app.get("/login", response_class=HTMLResponse, include_in_schema=False, response_model=None)
+async def login_page(
+    request: Request, next: str = "/dashboard", error: str = ""
+) -> HTMLResponse | RedirectResponse:
+    destination = auth.safe_next_path(next)
+    if auth.session_from_request(request) is not None:
+        return RedirectResponse(destination, status_code=303)
+    configured = auth.login_configured()
+    return HTMLResponse(
+        auth.render_login_page(
+            next_path=destination,
+            error=error,
+            configured=configured,
+            app_name=settings.app_name,
+        ),
+        status_code=200 if configured else 503,
+    )
+
+
+@app.post("/login", response_class=HTMLResponse, include_in_schema=False, response_model=None)
+async def login_submit(
+    request: Request,
+    username: str = Form(...),
+    password: str = Form(...),
+    next: str = Form("/dashboard"),
+) -> HTMLResponse | RedirectResponse:
+    destination = auth.safe_next_path(next)
+    client = auth.client_key(request)
+    if auth.login_limiter.is_locked(client):
+        return HTMLResponse(
+            auth.render_login_page(
+                next_path=destination,
+                error="Too many failed attempts. Try again later.",
+                configured=True,
+                app_name=settings.app_name,
+            ),
+            status_code=429,
+        )
+    if not auth.login_configured():
+        return HTMLResponse(
+            auth.render_login_page(
+                next_path=destination,
+                configured=False,
+                app_name=settings.app_name,
+            ),
+            status_code=503,
+        )
+    username_ok = hmac.compare_digest(username, settings.owner_username)
+    password_ok = auth.verify_password(
+        password,
+        password_hash=settings.owner_password_hash,
+        plain_password=settings.owner_password,
+    )
+    if not (username_ok and password_ok):
+        auth.login_limiter.record_failure(client)
+        return HTMLResponse(
+            auth.render_login_page(
+                next_path=destination,
+                error="Invalid username or password.",
+                configured=True,
+                app_name=settings.app_name,
+            ),
+            status_code=401,
+        )
+    auth.login_limiter.reset_key(client)
+    response = RedirectResponse(destination, status_code=303)
+    response.set_cookie(
+        auth.SESSION_COOKIE_NAME,
+        auth.create_session_token(settings.owner_username),
+        max_age=settings.session_ttl_hours * 3600,
+        httponly=True,
+        samesite="lax",
+        secure=settings.session_cookie_secure,
+        path="/",
+    )
+    return response
+
+
+@app.post("/logout", include_in_schema=False, response_model=None)
+async def logout() -> RedirectResponse:
+    response = RedirectResponse("/login", status_code=303)
+    response.delete_cookie(auth.SESSION_COOKIE_NAME, path="/")
+    return response
+
+
 @app.get("/dashboard", include_in_schema=False)
-async def market_research_dashboard():
+async def market_research_dashboard(request: Request):
+    if auth.session_from_request(request) is None:
+        return RedirectResponse("/login?next=/dashboard", status_code=303)
     return FileResponse(Path(__file__).resolve().parents[2] / "dashboard" / "index.html", media_type="text/html")
 
 

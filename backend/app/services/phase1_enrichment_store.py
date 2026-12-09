@@ -115,7 +115,11 @@ class PhaseOneEnrichmentStore:
             ).fetchall()
         for row in rows:
             candidate = self.get_run(row[0])
-            if candidate and set(candidate["universe"]) == requested_set:
+            if not candidate:
+                continue
+            candidate_set = set(candidate["universe"])
+            overlap = len(candidate_set & requested_set) / max(len(candidate_set), len(requested_set), 1)
+            if candidate_set == requested_set or overlap >= 0.95:
                 return candidate
         return None
 

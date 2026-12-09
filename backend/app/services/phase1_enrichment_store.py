@@ -64,7 +64,7 @@ class PhaseOneEnrichmentStore:
 
     @staticmethod
     def _universe_hash(symbols: list[str]) -> str:
-        canonical = json.dumps(symbols, separators=(",", ":"), ensure_ascii=True)
+        canonical = json.dumps(sorted(set(symbols)), separators=(",", ":"), ensure_ascii=True)
         return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
     def create_run(
@@ -104,18 +104,20 @@ class PhaseOneEnrichmentStore:
         self, *, market: str, quote_asset: str, interval: str,
         kline_limit: int, symbols: list[str],
     ) -> dict[str, Any] | None:
-        universe_hash = self._universe_hash(
-            list(dict.fromkeys(symbol.upper() for symbol in symbols if symbol.strip()))
-        )
+        requested_set = set(symbol.upper() for symbol in symbols if symbol.strip())
         with self._connect() as connection:
             connection.row_factory = sqlite3.Row
-            row = connection.execute(
+            rows = connection.execute(
                 """SELECT run_id FROM phase1_enrichment_runs
                    WHERE market=? AND quote_asset=? AND interval=? AND kline_limit=?
-                     AND universe_hash=? ORDER BY updated_at DESC LIMIT 1""",
-                (market.upper(), quote_asset.upper(), interval, kline_limit, universe_hash),
-            ).fetchone()
-        return self.get_run(row[0]) if row else None
+                   ORDER BY updated_at DESC""",
+                (market.upper(), quote_asset.upper(), interval, kline_limit),
+            ).fetchall()
+        for row in rows:
+            candidate = self.get_run(row[0])
+            if candidate and set(candidate["universe"]) == requested_set:
+                return candidate
+        return None
 
     @staticmethod
     def _required_complete(payload: dict[str, Any]) -> bool:

@@ -3,6 +3,7 @@ from contextlib import asynccontextmanager
 import hmac
 from datetime import datetime, timezone
 import json
+from statistics import fmean
 from typing import Any, Literal
 from uuid import uuid4
 
@@ -2164,6 +2165,66 @@ async def research_phase_one(
             "Phase 1 counts eligible symbols and returned ticker coverage; it does not complete the 20-phase research run.",
             "No trading candidate, probability, BUY, WAIT, or NO TRADE decision is produced by this endpoint.",
             "Order-book depth, volume surge history, market-cap enrichment and other missing metrics remain explicit.",
+        ],
+    }
+
+
+@app.get("/api/v1/research/phase-1/enrichment", tags=["research"])
+async def research_phase_one_enrichment(
+    symbols: str = Query(default="BTCUSDT,ETHUSDT", min_length=1, max_length=120),
+    interval: Literal["1h", "4h", "1d"] = "1h",
+    kline_limit: int = Query(default=25, ge=5, le=100),
+) -> dict:
+    """Collect bounded depth and historical-volume evidence without opening Phase 1."""
+    requested = list(dict.fromkeys(value.strip().upper() for value in symbols.split(",") if value.strip()))
+    if not requested or len(requested) > 10:
+        raise HTTPException(status_code=422, detail="Provide between 1 and 10 unique symbols.")
+    provider = get_spot_provider()
+    semaphore = asyncio.Semaphore(3)
+
+    async def enrich(symbol: str) -> dict[str, Any]:
+        async with semaphore:
+            try:
+                book, klines = await asyncio.gather(
+                    provider.order_book(symbol, 100),
+                    provider.klines(symbol, interval, kline_limit),
+                )
+                volumes = [float(row[5]) for row in klines if isinstance(row, list) and len(row) > 5]
+                prior = volumes[:-1]
+                average = fmean(prior) if prior else 0.0
+                analysis = await asyncio.to_thread(analyze_order_book, book, "SPOT", symbol, 100, 3.0)
+                return {
+                    "symbol": symbol,
+                    "status": "COMPLETED" if analysis.get("status") == "COMPLETED" and volumes else "INCOMPLETE",
+                    "order_book": analysis,
+                    "volume_evidence": {
+                        "interval": interval,
+                        "candle_count": len(volumes),
+                        "latest_volume": volumes[-1] if volumes else None,
+                        "prior_average_volume": average or None,
+                        "latest_vs_prior_average_ratio": volumes[-1] / average if volumes and average else None,
+                    },
+                    "source": "Binance Spot public REST API",
+                }
+            except Exception as exc:
+                return {"symbol": symbol, "status": "FAILED", "error": type(exc).__name__, "source": "Binance Spot public REST API"}
+
+    results = await asyncio.gather(*(enrich(symbol) for symbol in requested))
+    status = "COMPLETED" if all(item.get("status") == "COMPLETED" for item in results) else "INCOMPLETE"
+    return {
+        "phase_number": 1,
+        "phase_name": PHASE_NAMES[0],
+        "phase_status": "INCOMPLETE",
+        "enrichment_status": status,
+        "requested_symbols": requested,
+        "results": results,
+        "candidate_selection_allowed": False,
+        "final_ranking_allowed": False,
+        "trading_enabled": False,
+        "limitations": [
+            "This bounded enrichment covers at most 10 requested symbols and does not establish all-pair Phase 1 coverage.",
+            "Market-cap enrichment is not provided by Binance Spot public REST and remains missing.",
+            "The returned depth is a REST snapshot and the volume ratio is descriptive historical evidence, not a signal.",
         ],
     }
 

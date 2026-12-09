@@ -588,7 +588,7 @@ async def research_phase_six(
 ) -> dict:
     """Run descriptive multi-timeframe technical evidence only after Phase 4 evidence."""
     generated_at = datetime.now(timezone.utc).isoformat()
-    phase_four = await research_phase_four(mode=mode, symbols="BTC,ETH")
+    phase_four = await research_phase_four(mode=mode, symbols="BTC,ETH", hours=72)
     if mode != "spot":
         phase_status = "INCOMPLETE" if phase_four.get("phase_status") not in {"BLOCKED", "FAILED"} else phase_four.get("phase_status")
         return {
@@ -644,7 +644,7 @@ async def research_phase_seven(
 ) -> dict:
     """Collect descriptive order-book liquidity evidence after Phase 4 gating."""
     generated_at = datetime.now(timezone.utc).isoformat()
-    phase_four = await research_phase_four(mode=mode, symbols="BTC,ETH")
+    phase_four = await research_phase_four(mode=mode, symbols="BTC,ETH", hours=72)
     if phase_four.get("phase_status") in {"BLOCKED", "FAILED", "INCOMPLETE"}:
         return {
             "phase_number": 7, "phase_name": PHASE_NAMES[6], "phase_status": phase_four.get("phase_status"),
@@ -694,7 +694,7 @@ async def research_phase_eight(
 ) -> dict:
     """Run configured EVM ERC-20 transfer intelligence; never claim universal chain coverage."""
     generated_at = datetime.now(timezone.utc).isoformat()
-    phase_four = await research_phase_four(mode=mode, symbols="BTC,ETH")
+    phase_four = await research_phase_four(mode=mode, symbols="BTC,ETH", hours=72)
     base = {
         "phase_number": 8, "phase_name": PHASE_NAMES[7], "generated_at_utc": generated_at,
         "mode": mode, "phase_4_status": phase_four.get("phase_status"),
@@ -741,7 +741,7 @@ async def research_phase_nine(
 ) -> dict:
     """Expose tokenomics/fundamental evidence readiness without inventing project data."""
     generated_at = datetime.now(timezone.utc).isoformat()
-    phase_four = await research_phase_four(mode=mode, symbols="BTC,ETH")
+    phase_four = await research_phase_four(mode=mode, symbols="BTC,ETH", hours=72)
     phase_status = phase_four.get("phase_status") if phase_four.get("phase_status") in {"BLOCKED", "FAILED", "INCOMPLETE"} else "BLOCKED"
     return {
         "phase_number": 9, "phase_name": PHASE_NAMES[8], "phase_status": phase_status,
@@ -776,7 +776,7 @@ async def research_phase_ten(
 ) -> dict:
     """Track only configured, verified smart-money registry evidence."""
     generated_at = datetime.now(timezone.utc).isoformat()
-    phase_four = await research_phase_four(mode=mode, symbols="BTC,ETH")
+    phase_four = await research_phase_four(mode=mode, symbols="BTC,ETH", hours=72)
     base = {
         "phase_number": 10, "phase_name": PHASE_NAMES[9], "generated_at_utc": generated_at,
         "mode": mode, "phase_4_status": phase_four.get("phase_status"),
@@ -834,7 +834,7 @@ async def research_phase_eleven(
 ) -> dict:
     """Summarize flows to/from configured exchange addresses only."""
     generated_at = datetime.now(timezone.utc).isoformat()
-    phase_four = await research_phase_four(mode=mode, symbols="BTC,ETH")
+    phase_four = await research_phase_four(mode=mode, symbols="BTC,ETH", hours=72)
     base = {
         "phase_number": 11, "phase_name": PHASE_NAMES[10], "generated_at_utc": generated_at,
         "mode": mode, "phase_4_status": phase_four.get("phase_status"),
@@ -875,7 +875,7 @@ async def research_phase_twelve(
 ) -> dict:
     """Expose manipulation-anomaly evidence readiness without declaring manipulation."""
     generated_at = datetime.now(timezone.utc).isoformat()
-    phase_four = await research_phase_four(mode=mode, symbols="BTC,ETH")
+    phase_four = await research_phase_four(mode=mode, symbols="BTC,ETH", hours=72)
     base = {
         "phase_number": 12, "phase_name": PHASE_NAMES[11], "generated_at_utc": generated_at,
         "mode": mode, "symbol": symbol.upper(), "phase_4_status": phase_four.get("phase_status"),

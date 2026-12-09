@@ -578,6 +578,62 @@ async def research_phase_five() -> dict:
     }
 
 
+@app.get("/api/v1/research/phase-6", tags=["research"])
+async def research_phase_six(
+    mode: Literal["spot", "futures"] = "spot",
+    symbols: str = Query(default="BTCUSDT,ETHUSDT", min_length=1, max_length=1000),
+) -> dict:
+    """Run descriptive multi-timeframe technical evidence only after Phase 4 evidence."""
+    generated_at = datetime.now(timezone.utc).isoformat()
+    phase_four = await research_phase_four(mode=mode, symbols="BTC,ETH")
+    if mode != "spot":
+        phase_status = "INCOMPLETE" if phase_four.get("phase_status") not in {"BLOCKED", "FAILED"} else phase_four.get("phase_status")
+        return {
+            "phase_number": 6, "phase_name": PHASE_NAMES[5], "phase_status": phase_status,
+            "generated_at_utc": generated_at, "mode": mode, "phase_4_status": phase_four.get("phase_status"),
+            "analyses": [], "candidate_selection_allowed": False, "final_ranking_allowed": False,
+            "trading_enabled": False, "probability_status": "NOT_ESTABLISHED",
+            "limitations": [
+                "This Phase 6 implementation uses the Binance Spot multi-timeframe candle analyzer; Futures-specific technical evidence is not claimed here.",
+                "No technical analysis is run when prerequisite Phase 4 evidence is blocked or failed.",
+                "Technical alignment is descriptive historical evidence, not a forecast or trade signal.",
+            ],
+        }
+    if phase_four.get("phase_status") in {"BLOCKED", "FAILED", "INCOMPLETE"}:
+        return {
+            "phase_number": 6, "phase_name": PHASE_NAMES[5], "phase_status": phase_four.get("phase_status"),
+            "generated_at_utc": generated_at, "mode": mode, "phase_4_status": phase_four.get("phase_status"),
+            "analyses": [], "candidate_selection_allowed": False, "final_ranking_allowed": False,
+            "trading_enabled": False, "probability_status": "NOT_ESTABLISHED",
+            "limitations": [
+                "No technical analysis is promoted because Phase 4 prerequisite evidence is blocked or incomplete.",
+                "Technical alignment is descriptive historical evidence, not a forecast or trade signal.",
+                "No candidate selection, ranking, probability, BUY, WAIT, NO TRADE, or trading instruction is produced.",
+            ],
+        }
+    requested = [value.strip().upper() for value in symbols.split(",") if value.strip()]
+    requested = list(dict.fromkeys(requested))[:25]
+    analyses = []
+    for symbol in requested:
+        try:
+            analyses.append(await analyze_multiple_timeframes(get_spot_provider(), symbol))
+        except Exception as exc:
+            analyses.append({"status": "BLOCKED", "symbol": symbol, "error": "UPSTREAM_UNAVAILABLE", "error_type": type(exc).__name__})
+    phase_status = "COMPLETED" if analyses and all(item.get("status") == "COMPLETED" for item in analyses) else "INCOMPLETE"
+    return {
+        "phase_number": 6, "phase_name": PHASE_NAMES[5], "phase_status": phase_status,
+        "generated_at_utc": generated_at, "mode": mode, "phase_4_status": phase_four.get("phase_status"),
+        "analyses": analyses, "analyzed_symbol_count": len(analyses),
+        "candidate_selection_allowed": False, "final_ranking_allowed": False, "trading_enabled": False,
+        "probability_status": "NOT_ESTABLISHED",
+        "limitations": [
+            "Multi-timeframe alignment is descriptive historical evidence, not a forecast or standalone trade signal.",
+            "Technical evidence does not override liquidity, derivatives, on-chain, fundamental, risk, red-team, or audit gates.",
+            "No candidate selection, ranking, probability, BUY, WAIT, NO TRADE, or trading instruction is produced.",
+        ],
+    }
+
+
 @app.get("/api/v1/news/catalysts", tags=["news"])
 async def news_catalysts(
     symbols: str = "BTC,ETH",

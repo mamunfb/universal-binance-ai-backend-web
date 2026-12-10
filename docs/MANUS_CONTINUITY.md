@@ -264,3 +264,11 @@ When making a later update, add a dated entry below rather than deleting histori
 - Evidence checked: EVM native/token snapshots and cross-chain wallet/token snapshots now expose `snapshot_freshness`, `snapshot_age_seconds`, and `snapshot_future_skew_seconds`. Age is measured from the RPC block timestamp. Missing timestamps are `UNKNOWN`; future timestamps are `FUTURE_TIMESTAMP` with age withheld.
 - Remaining limitation: On-chain freshness has no universal stale threshold because block cadence differs by chain. Block-time freshness does not prove complete holder coverage, ownership, or transfer-history completeness.
 - Next step: Verify Render deployment `090734d` and public health/auth boundary. Authenticated Spot/Futures runs remain unavailable without the existing owner browser session; do not request or change the password.
+
+### 2026-12-10 08:04 BST — USDⓈ-M/COIN-M open-interest history freshness exposed
+- Commit: `ad8906a` (`Expose futures history freshness`), pushed to `main`.
+- Deployment: Render auto-deployment triggered; verify the new endpoint response after the build becomes live.
+- Tests: Targeted history/derivatives/freshness tests passed `13`; full suite passed `617`; Python compilation, dashboard JavaScript syntax, and `git diff --check` passed.
+- Evidence checked: Direct `/api/v1/markets/futures/{market}/open-interest-history/{symbol}` now reports `source_freshness` from returned `timestamp` values for both USDⓈ-M and COIN-M. The threshold is three requested periods, and missing timestamps remain `UNKNOWN`.
+- Remaining limitation: History freshness measures the latest returned provider timestamp; it does not prove gap-free historical coverage. Funding-info is a parameter-adjustment endpoint and does not establish funding-event freshness.
+- Next step: Verify Render deploy `ad8906a`, rerun `/health`, `/login`, unauthenticated `/dashboard`, and protected run-all checks. Authenticated Spot/Futures smoke tests still require the existing owner browser session.

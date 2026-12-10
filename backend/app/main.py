@@ -2,7 +2,7 @@ import asyncio
 from contextlib import asynccontextmanager
 from contextvars import ContextVar
 import hmac
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import json
 from statistics import fmean
 from typing import Any, Literal
@@ -1171,6 +1171,10 @@ async def research_run_all(
 ) -> dict:
     """Run ordered research gates, with an explicit legacy partial-preview option."""
     generated_at = datetime.now(timezone.utc).isoformat()
+    generated_at_bst = datetime.fromisoformat(generated_at).astimezone(
+        timezone(timedelta(hours=6))
+    ).isoformat()
+    run_id = f"research-{uuid4().hex}"
     phase_results: list[dict[str, Any]] = []
     calls = [
         # Pass route defaults explicitly because these functions are invoked as
@@ -1225,6 +1229,10 @@ async def research_run_all(
         phase_results.append({
             "phase_number": number, "phase_name": PHASE_NAMES[number - 1],
             "phase_status": status, "data_readiness": result.get("data_readiness"),
+            "generated_at_utc": result.get("generated_at_utc"),
+            "source_urls": result.get("source_urls", []),
+            "missing_data": result.get("missing_metrics", result.get("missing_data", [])),
+            "limitations": result.get("limitations", []),
             "details": {
                 "error_code": result.get("error_code"),
                 "error": result.get("error"),
@@ -1238,8 +1246,11 @@ async def research_run_all(
     _research_phase_cache.reset(cache_token)
     completed = len(phase_results) == 20 and all(item["phase_status"] == "COMPLETED" for item in phase_results)
     return {
+        "run_id": run_id,
         "run_status": "COMPLETED" if completed else "STOPPED",
-        "generated_at_utc": generated_at, "mode": mode, "symbol": symbol.upper(),
+        "generated_at_utc": generated_at, "generated_at_bst": generated_at_bst,
+        "requested_timezone": "Asia/Dhaka (BST, UTC+06:00)",
+        "mode": mode, "symbol": symbol.upper(),
         "allow_partial": allow_partial,
         "executed_phase_count": len(phase_results), "stopped_at_phase": stopped_at_phase,
         "phase_results": phase_results,

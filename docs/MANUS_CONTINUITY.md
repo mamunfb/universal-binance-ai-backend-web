@@ -344,3 +344,11 @@ When making a later update, add a dated entry below rather than deleting histori
 - Evidence checked: Direct Spot kline responses now expose `source_freshness` from Binance candle close time at array index `6`. Spot remains Binance-only and long-only; retrieval time remains separate.
 - Remaining limitation: A three-hour operational threshold describes source age only and does not prove gap-free candle history. Authenticated owner Spot/Futures smoke tests still require the existing owner browser session.
 - Next step: Commit and push the Spot kline freshness change, verify Render deployment, then repeat public health/auth checks.
+
+### 2026-12-10 08:22 BST — Spot kline freshness deployment confirmed live
+- Commit: `215dd68` (`Expose spot kline freshness`), pushed to `main`.
+- Deployment: Render service shows `215dd68` as `Live`.
+- Tests: Targeted Spot/Futures kline/provider tests passed `40`; full suite passed `622`; Python compilation and `git diff --check` passed. Production `/health` and `/login` returned `200`; unauthenticated `/dashboard` redirected to `/login?next=/dashboard`; protected `/api/v1/research/run-all` returned `401`.
+- Evidence checked: Spot kline freshness uses Binance candle close time at index `6`; Spot remains Binance-only and long-only. The live deployment list shows the Spot kline deploy completed successfully.
+- Remaining limitation: Authenticated owner Spot/Futures smoke tests and authenticated direct kline response checks require the existing owner browser session. Existing password was not requested or changed.
+- Next step: Continue only with another explicit provider-timestamp freshness gap, or run authenticated Spot/Futures smoke tests when the owner session is available.

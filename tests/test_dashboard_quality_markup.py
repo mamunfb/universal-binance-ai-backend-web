@@ -53,6 +53,10 @@ def test_dashboard_displays_research_run_identity_and_evidence_metadata():
     assert "r.requested_timezone" in html
     assert "item.source_urls" in html
     assert "item.missing_data" in html
+    assert "item.phase_started_at_utc" in html
+    assert "item.phase_completed_at_utc" in html
+    assert "item.phase_duration_ms" in html
+    assert "Execution:" in html
 
 def test_dashboard_displays_future_clock_skew_separately_from_age():
     html = (Path(__file__).resolve().parents[1] / "dashboard" / "index.html").read_text()

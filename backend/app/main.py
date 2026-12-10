@@ -1205,11 +1205,17 @@ async def research_run_all(
     cache_token = _research_phase_cache.set({})
     stopped_at_phase: int | None = None
     for number, operation in calls:
-        phase_started_at = datetime.now(timezone.utc).isoformat()
+        phase_started_at_dt = datetime.now(timezone.utc)
+        phase_started_at = phase_started_at_dt.isoformat()
         try:
             result = await operation()
         except Exception as exc:
             result = {"phase_status": "FAILED", "error": "ORCHESTRATOR_PHASE_EXCEPTION", "error_type": type(exc).__name__}
+        phase_completed_at_dt = datetime.now(timezone.utc)
+        phase_completed_at = phase_completed_at_dt.isoformat()
+        phase_duration_ms = round(
+            (phase_completed_at_dt - phase_started_at_dt).total_seconds() * 1000, 3
+        )
         status = result.get("phase_status", "FAILED")
         coverage_accounting = result.get("coverage_accounting")
         coverage_summary = {}
@@ -1230,6 +1236,9 @@ async def research_run_all(
         phase_results.append({
             "phase_number": number, "phase_name": PHASE_NAMES[number - 1],
             "phase_status": status, "data_readiness": result.get("data_readiness"),
+            "phase_started_at_utc": phase_started_at,
+            "phase_completed_at_utc": phase_completed_at,
+            "phase_duration_ms": phase_duration_ms,
             "generated_at_utc": result.get("generated_at_utc") or phase_started_at,
             "source_urls": result.get("source_urls", []),
             "missing_data": result.get("missing_metrics", result.get("missing_data", [])),
@@ -1253,6 +1262,9 @@ async def research_run_all(
                 "phase_name": PHASE_NAMES[number - 1],
                 "phase_status": "BLOCKED",
                 "data_readiness": "BLOCKED_BY_PREREQUISITE",
+                "phase_started_at_utc": None,
+                "phase_completed_at_utc": None,
+                "phase_duration_ms": None,
                 "generated_at_utc": None,
                 "source_urls": [],
                 "missing_data": ["prerequisite_phase_not_completed"],

@@ -134,4 +134,9 @@ def test_run_all_records_orchestrator_timestamp_when_phase_omits_one(monkeypatch
     monkeypatch.setattr(main, "research_phase_one", blocked_phase_one)
     payload = client.get("/api/v1/research/run-all?mode=spot").json()
 
-    assert payload["phase_results"][0]["generated_at_utc"].endswith("+00:00")
+    phase = payload["phase_results"][0]
+    assert phase["generated_at_utc"].endswith("+00:00")
+    assert phase["phase_started_at_utc"].endswith("+00:00")
+    assert phase["phase_completed_at_utc"].endswith("+00:00")
+    assert phase["phase_duration_ms"] >= 0
+    assert payload["phase_results"][1]["phase_started_at_utc"] is None

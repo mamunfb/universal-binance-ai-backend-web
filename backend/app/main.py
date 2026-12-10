@@ -3002,10 +3002,26 @@ async def get_market_confluence_price_path(
     hours: int = Query(default=720, ge=1, le=720),
 ) -> dict:
     try:
-        return await asyncio.to_thread(
+        result = await asyncio.to_thread(
             market_confluence_performance.price_path,
             market, symbol, snapshot_id, price_interval, hours,
         )
+        interval_ms = {
+            "15m": 900_000, "30m": 1_800_000, "1h": 3_600_000,
+            "2h": 7_200_000, "4h": 14_400_000, "6h": 21_600_000,
+            "8h": 28_800_000, "12h": 43_200_000, "1d": 86_400_000,
+        }[price_interval]
+        result["outcome_data_freshness"] = assess_timestamp_freshness(
+            result.get("candles", []),
+            timestamp_keys=("close_time_ms",),
+            stale_after_ms=2 * interval_ms,
+            timestamp_label="persisted Binance historical outcome candle close timestamp",
+        )
+        result["outcome_data_freshness_note"] = (
+            "This freshness describes the historical candle data returned for the price path. "
+            "It is outcome-data freshness, not freshness of the saved confluence signal source."
+        )
+        return result
     except ValueError as exc:
         raise HTTPException(status_code=404 if "not found" in str(exc).lower() else 422, detail=str(exc)) from exc
 

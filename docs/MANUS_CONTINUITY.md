@@ -504,3 +504,11 @@ When making a later update, add a dated entry below rather than deleting histori
 - Evidence checked: Signal-performance now separates provider-derived signal input freshness from historical validation outcomes. Render deploys page reports `cf8c8a8` as the last successfully deployed commit.
 - Remaining limitation: Authenticated owner Spot/Futures smoke tests require the existing owner browser session. The existing password was not requested or changed. Local signal and candle coverage can remain incomplete.
 - Next step: Stop this signal-performance checkpoint and continue only for another explicit provider-timestamp gap or when the authenticated owner session is available.
+
+### 2026-12-10 08:57 BST — Market-confluence price-path outcome freshness separated
+- Commit: Pending; price-path outcome freshness change is prepared for the next commit.
+- Deployment: Not deployed yet.
+- Tests: Targeted market-confluence/price-path/signal-performance tests passed `42`; full suite passed `625`; Python compilation and `git diff --check` passed.
+- Evidence checked: `GET /api/v1/history/market-confluence/{market}/{symbol}/{snapshot_id}/price-path` now reports `outcome_data_freshness` from returned persisted Binance candle `close_time_ms`. The response labels it as outcome-data freshness and keeps it separate from saved confluence signal-source freshness.
+- Remaining limitation: Price paths use local OHLC history only and may be gapped, partial, pending, or unavailable. A stale outcome-data status is expected for older historical paths and does not establish current signal freshness. Authenticated owner Spot/Futures smoke tests still require the existing owner browser session.
+- Next step: Commit and push this change, verify Render reaches `Live`, then continue only for another explicit provider-timestamp gap or an available authenticated owner session.

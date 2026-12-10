@@ -104,3 +104,20 @@ def test_market_confluence_snapshot_api_save_and_history(monkeypatch):
     assert history.json()["returned_count"] == 1
     assert history.json()["source_freshness"]["status"] == "STALE"
     assert history.json()["source_freshness"]["latest_source_timestamp_ms"] == 99_999
+
+
+def test_market_confluence_price_path_labels_outcome_candle_freshness(monkeypatch):
+    class Performance:
+        def price_path(self, market, symbol, snapshot_id, price_interval, hours):
+            return {"status": "COMPLETED", "candles": [{"close_time_ms": 99_999}]}
+
+    monkeypatch.setattr(main, "market_confluence_performance", Performance())
+    response = client.get(
+        "/api/v1/history/market-confluence/USD_M/BTCUSDT/snapshot-1/price-path",
+        params={"price_interval": "1h", "hours": 2},
+    )
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["outcome_data_freshness"]["status"] == "STALE"
+    assert payload["outcome_data_freshness"]["latest_source_timestamp_ms"] == 99_999
+    assert "not freshness of the saved confluence signal source" in payload["outcome_data_freshness_note"]

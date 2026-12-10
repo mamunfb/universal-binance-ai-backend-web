@@ -2963,7 +2963,22 @@ async def get_market_confluence_history(
     interval: str = "1h", limit: int = Query(default=100, ge=1, le=1000),
 ) -> dict:
     try:
-        return await asyncio.to_thread(market_confluence_store.history, market, symbol, interval, limit)
+        history = await asyncio.to_thread(
+            market_confluence_store.history, market, symbol, interval, limit
+        )
+        interval_ms = {
+            "1m": 60_000, "3m": 180_000, "5m": 300_000, "15m": 900_000,
+            "30m": 1_800_000, "1h": 3_600_000, "2h": 7_200_000,
+            "4h": 14_400_000, "6h": 21_600_000, "8h": 28_800_000,
+            "12h": 43_200_000, "1d": 86_400_000,
+        }.get(interval)
+        history["source_freshness"] = assess_timestamp_freshness(
+            history.get("snapshots", []),
+            timestamp_keys=("reference_close_time_ms",),
+            stale_after_ms=2 * interval_ms if interval_ms is not None else 3_600_000,
+            timestamp_label="persisted Binance reference candle close timestamp",
+        )
+        return history
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 

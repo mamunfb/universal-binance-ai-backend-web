@@ -87,7 +87,8 @@ def test_market_confluence_snapshot_api_save_and_history(monkeypatch):
 
         def history(self, market, symbol, interval, limit):
             return {"status": "COMPLETED", "market": market, "symbol": symbol,
-                    "interval": interval, "returned_count": 1, "snapshots": []}
+                    "interval": interval, "returned_count": 1,
+                    "snapshots": [{"reference_close_time_ms": 99_999}]}
 
     monkeypatch.setattr(main, "market_confluence_store", SnapshotStore())
     payload = {
@@ -101,3 +102,5 @@ def test_market_confluence_snapshot_api_save_and_history(monkeypatch):
     history = client.get("/api/v1/history/market-confluence/USD_M/BTCUSDT", params={"interval": "1h"})
     assert history.status_code == 200
     assert history.json()["returned_count"] == 1
+    assert history.json()["source_freshness"]["status"] == "STALE"
+    assert history.json()["source_freshness"]["latest_source_timestamp_ms"] == 99_999

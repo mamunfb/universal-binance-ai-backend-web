@@ -29,6 +29,19 @@ def test_run_all_stops_at_first_blocked_phase(monkeypatch):
     assert payload["final_ranking_allowed"] is False
     assert calls == [1]
 
+def test_run_all_returns_ordered_blocked_records_for_unexecuted_phases(monkeypatch):
+    async def blocked_phase_one(**kwargs):
+        return {"phase_status": "BLOCKED"}
+
+    monkeypatch.setattr(main, "research_phase_one", blocked_phase_one)
+    payload = client.get("/api/v1/research/run-all?mode=spot").json()
+
+    assert payload["executed_phase_count"] == 1
+    assert len(payload["phase_results"]) == 20
+    assert [phase["phase_number"] for phase in payload["phase_results"]] == list(range(1, 21))
+    assert payload["phase_results"][1]["phase_status"] == "BLOCKED"
+    assert payload["phase_results"][1]["details"]["error_code"] == "PREREQUISITE_PHASE_NOT_COMPLETED"
+
 def test_run_all_never_publishes_board_or_decision_when_phase_incomplete(monkeypatch):
     async def incomplete_phase_one(**kwargs):
         return {"phase_status": "INCOMPLETE", "data_readiness": "UPSTREAM"}

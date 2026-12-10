@@ -1244,6 +1244,27 @@ async def research_run_all(
             stopped_at_phase = number
             break
     _research_phase_cache.reset(cache_token)
+    executed_phase_count = len(phase_results)
+    if stopped_at_phase is not None:
+        for number in range(len(phase_results) + 1, len(PHASE_NAMES) + 1):
+            phase_results.append({
+                "phase_number": number,
+                "phase_name": PHASE_NAMES[number - 1],
+                "phase_status": "BLOCKED",
+                "data_readiness": "BLOCKED_BY_PREREQUISITE",
+                "generated_at_utc": None,
+                "source_urls": [],
+                "missing_data": ["prerequisite_phase_not_completed"],
+                "limitations": [
+                    f"Phase {number} was not executed because the run stopped at phase {stopped_at_phase}."
+                ],
+                "details": {
+                    "error_code": "PREREQUISITE_PHASE_NOT_COMPLETED",
+                    "error": None,
+                    "error_type": None,
+                    "coverage_summary": {},
+                },
+            })
     completed = len(phase_results) == 20 and all(item["phase_status"] == "COMPLETED" for item in phase_results)
     return {
         "run_id": run_id,
@@ -1252,7 +1273,7 @@ async def research_run_all(
         "requested_timezone": "Asia/Dhaka (BST, UTC+06:00)",
         "mode": mode, "symbol": symbol.upper(),
         "allow_partial": allow_partial,
-        "executed_phase_count": len(phase_results), "stopped_at_phase": stopped_at_phase,
+        "executed_phase_count": executed_phase_count, "stopped_at_phase": stopped_at_phase,
         "phase_results": phase_results,
         "candidate_board": [], "candidate_selection_allowed": False,
         "final_ranking_allowed": False, "trading_enabled": False,

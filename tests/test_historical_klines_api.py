@@ -32,6 +32,8 @@ def test_collect_and_read_historical_spot_klines(monkeypatch, tmp_path):
     )
     assert history.status_code == 200
     assert history.json()["candles"][0]["close"] == 101.0
+    assert history.json()["source_freshness"]["status"] == "STALE"
+    assert history.json()["source_freshness"]["latest_source_timestamp_ms"] == 1700000059999
 
 
 def test_historical_kline_collection_sanitizes_upstream_failure(monkeypatch):

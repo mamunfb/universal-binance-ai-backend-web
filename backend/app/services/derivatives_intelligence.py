@@ -4,6 +4,14 @@ from datetime import datetime, timezone
 from typing import Any
 
 from app.providers.binance_futures import BinanceFuturesProvider
+from app.services.source_freshness import assess_timestamp_freshness
+
+
+_PERIOD_MS = {
+    "5m": 300_000, "15m": 900_000, "30m": 1_800_000, "1h": 3_600_000,
+    "2h": 7_200_000, "4h": 14_400_000, "6h": 21_600_000,
+    "12h": 43_200_000, "1d": 86_400_000,
+}
 
 
 def _float(value: Any) -> float | None:
@@ -142,6 +150,27 @@ async def get_derivatives_intelligence(
             "transaction_time": book_data.get("T"),
         }
 
+    freshness_specs = {
+        "funding_rate_history": (("fundingTime",), 24 * 3_600_000, "funding timestamp"),
+        "open_interest": (("time", "timestamp"), 5 * 60_000, "open-interest timestamp"),
+        "open_interest_history": (("timestamp",), 3 * _PERIOD_MS[period], "open-interest history timestamp"),
+        "global_long_short_account_ratio": (("timestamp",), 3 * _PERIOD_MS[period], "account-ratio timestamp"),
+        "taker_buy_sell_ratio": (("timestamp",), 3 * _PERIOD_MS[period], "taker-ratio timestamp"),
+        "order_book": (("event_time", "transaction_time", "E", "T"), 5 * 60_000, "order-book event timestamp"),
+    }
+    for name, (timestamp_keys, stale_after_ms, timestamp_label) in freshness_specs.items():
+        section = sections.get(name)
+        if not isinstance(section, dict) or section.get("status") != "COMPLETED":
+            continue
+        data = section.get("data")
+        rows = data if isinstance(data, list) else [data] if isinstance(data, dict) else []
+        if name == "order_book":
+            rows = [section]
+        section["source_freshness"] = assess_timestamp_freshness(
+            rows, timestamp_keys=timestamp_keys,
+            stale_after_ms=stale_after_ms, timestamp_label=timestamp_label,
+        )
+
     failed_sections = [
         name for name, section in sections.items() if section.get("status") != "COMPLETED"
     ]
@@ -153,6 +182,10 @@ async def get_derivatives_intelligence(
         "symbol": symbol,
         "period": period,
         "failed_sections": failed_sections,
+        "freshness_by_section": {
+            name: section.get("source_freshness", {"status": "UNKNOWN"})
+            for name, section in sections.items()
+        },
         "sections": sections,
         "interpretation_warnings": [
             "Global long/short account ratio represents account counts, not position size.",

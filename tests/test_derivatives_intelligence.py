@@ -57,6 +57,8 @@ async def test_derivatives_intelligence_aggregates_public_sections():
     assert result["symbol"] == "BTCUSDT"
     assert result["sections"]["open_interest"]["data"]["openInterest"] == "123.4"
     assert result["sections"]["order_book"]["data"]["spread"] == 2.0
+    assert result["sections"]["open_interest_history"]["source_freshness"]["status"] == "STALE"
+    assert result["freshness_by_section"]["funding_rate_history"]["status"] == "STALE"
 
 
 def test_order_book_rejects_non_finite_and_non_positive_levels():

@@ -2770,6 +2770,12 @@ async def stored_order_book_history(
     return {
         "status": "COMPLETED", "market": market, "symbol": symbol.upper(),
         "returned_count": len(rows), "samples": rows,
+        "source_freshness": assess_timestamp_freshness(
+            rows,
+            timestamp_keys=("event_time_ms", "transaction_time_ms"),
+            stale_after_ms=5 * 60_000,
+            timestamp_label="persisted Binance order-book event timestamp",
+        ),
         "coverage_warning": "Only locally captured, sequence-synchronized samples are returned. No historical backfill is available.",
     }
 

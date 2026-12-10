@@ -9,7 +9,10 @@ client = TestClient(app)
 def test_order_book_history_api_returns_local_samples(monkeypatch):
     class FakeStore:
         def recent(self, market, symbol, limit, start_time_ms, end_time_ms):
-            return [{"market": market, "symbol": symbol.upper(), "update_id": 10}]
+            return [{
+                "market": market, "symbol": symbol.upper(), "update_id": 10,
+                "event_time_ms": 1_999_700_000,
+            }]
 
         def count(self):
             return 1
@@ -18,6 +21,8 @@ def test_order_book_history_api_returns_local_samples(monkeypatch):
     response = client.get("/api/v1/history/order-book/USD_M/BTCUSDT")
     assert response.status_code == 200
     assert response.json()["returned_count"] == 1
+    assert response.json()["source_freshness"]["status"] == "STALE"
+    assert response.json()["source_freshness"]["latest_source_timestamp_ms"] == 1_999_700_000
     assert response.json()["coverage_warning"].startswith("Only locally captured")
 
 

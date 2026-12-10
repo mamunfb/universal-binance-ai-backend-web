@@ -384,3 +384,11 @@ When making a later update, add a dated entry below rather than deleting histori
 - Evidence checked: Stored USDⓈ-M open-interest history freshness uses persisted provider `timestamp_ms` and requested-period threshold. The live Render deployment list shows the deployment completed.
 - Remaining limitation: Stored open-interest history supports USDⓈ-M only and does not prove complete history. Authenticated owner Spot/Futures smoke tests require the existing owner browser session; existing password was not requested or changed.
 - Next step: Continue only with another explicit provider-timestamp gap, or run authenticated Spot/Futures smoke tests when the owner session is available.
+
+### 2026-12-10 08:31 BST — Stored order-book event freshness added
+- Commit: Pending; stored order-book freshness change is prepared for the next commit.
+- Deployment: Not deployed yet.
+- Tests: Targeted order-book/open-interest/freshness tests passed `14`; full suite passed `622`; Python compilation and `git diff --check` passed.
+- Evidence checked: `GET /api/v1/history/order-book/{market}/{symbol}` now measures freshness from persisted Binance `event_time_ms`, falling back to `transaction_time_ms`. Local `sampled_at` is not used as source freshness.
+- Remaining limitation: Order-book history is local, sequence-synchronized sampling without historical backfill. Missing event and transaction timestamps remain `UNKNOWN`. Authenticated owner smoke tests still require the existing owner browser session.
+- Next step: Commit and push the order-book freshness change, verify Render deployment, then repeat public health/auth checks.

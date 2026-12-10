@@ -69,7 +69,7 @@ def test_run_all_passes_route_defaults_to_phase_one_callable(monkeypatch):
     payload = client.get("/api/v1/research/run-all?mode=spot").json()
 
     assert payload["stopped_at_phase"] == 1
-    assert received == {"mode": "spot", "min_quote_volume": 0.0, "perpetual_only": False}
+    assert received == {"mode": "spot", "quote_asset": None, "min_quote_volume": 0.0, "perpetual_only": False}
 
 def test_run_all_exposes_bounded_nested_coverage_details(monkeypatch):
     async def blocked_phase_one(**kwargs):

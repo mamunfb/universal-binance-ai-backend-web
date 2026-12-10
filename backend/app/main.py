@@ -1175,7 +1175,7 @@ async def research_run_all(
     calls = [
         # Pass route defaults explicitly because these functions are invoked as
         # callables here, outside FastAPI's dependency/default-value injection.
-        (1, lambda: research_phase_one(mode=mode, min_quote_volume=0.0, perpetual_only=False)),
+        (1, lambda: research_phase_one(mode=mode, quote_asset=None, min_quote_volume=0.0, perpetual_only=False)),
         # These handlers use FastAPI Query defaults, which are not ordinary
         # values when the handler is invoked directly by this orchestrator.
         (2, lambda: research_phase_two(symbols=symbol, hours=72, limit=100)),

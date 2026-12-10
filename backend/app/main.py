@@ -3530,6 +3530,12 @@ async def recent_liquidations(
         "symbol": symbol.upper() if symbol else None,
         "returned_count": len(rows),
         "events": rows,
+        "source_freshness": assess_timestamp_freshness(
+            rows,
+            timestamp_keys=("event_time_ms", "trade_time_ms"),
+            stale_after_ms=5 * 60_000,
+            timestamp_label="persisted Binance liquidation event timestamp",
+        ),
         "coverage_warning": "Binance sends at most the latest liquidation snapshot per symbol per 1000ms. This is not a complete liquidation tape or historical exchange archive.",
     }
 

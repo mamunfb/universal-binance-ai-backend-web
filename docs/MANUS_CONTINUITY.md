@@ -440,3 +440,11 @@ When making a later update, add a dated entry below rather than deleting histori
 - Evidence checked: Stored aggregate-trades history now reports freshness from persisted Binance `event_time_ms`, falling back to `trade_time_ms`. Render confirms the implementation commit is Live.
 - Remaining limitation: Aggregate-trade history is local capture only and does not prove gap-free websocket continuity or complete exchange history. Authenticated owner Spot/Futures smoke tests still require the existing owner browser session; no password was requested or changed.
 - Next step: Continue only with another explicit provider-timestamp freshness gap or an available authenticated owner session.
+
+### 2026-12-10 08:42 BST — Recent liquidation event freshness added
+- Commit: Pending; recent liquidation freshness change is prepared for the next commit.
+- Deployment: Not deployed yet.
+- Tests: Targeted liquidation/derivatives/source-freshness tests passed `13`; full suite passed `624`; Python compilation and `git diff --check` passed.
+- Evidence checked: `/api/v1/analysis/futures/liquidations/recent` now reports `source_freshness` from persisted Binance `event_time_ms`, falling back to `trade_time_ms`. Retrieval time is not used as source freshness.
+- Remaining limitation: Binance force-order stream provides only limited liquidation snapshots and is not a complete liquidation tape or historical archive. Authenticated owner Spot/Futures smoke tests still require the existing owner browser session.
+- Next step: Commit and push the liquidation freshness change, verify Render deployment, then repeat public health/auth checks.

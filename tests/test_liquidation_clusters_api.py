@@ -41,3 +41,22 @@ def test_liquidation_cluster_api_validates_parameters():
     assert client.get(base, params={
         "start_time_ms": 200, "end_time_ms": 100
     }).status_code == 422
+
+
+def test_recent_liquidations_reports_event_timestamp_freshness(monkeypatch):
+    class FakeStore:
+        def recent(self, symbol, limit):
+            return [{
+                "event_time_ms": 1_999_700_000,
+                "trade_time_ms": 1_999_700_000,
+                "symbol": symbol or "BTCUSDT",
+            }]
+
+    monkeypatch.setattr(main, "liquidation_store", FakeStore())
+    response = client.get(
+        "/api/v1/analysis/futures/liquidations/recent",
+        params={"symbol": "BTCUSDT"},
+    )
+    assert response.status_code == 200
+    assert response.json()["source_freshness"]["status"] == "STALE"
+    assert response.json()["source_freshness"]["latest_source_timestamp_ms"] == 1_999_700_000

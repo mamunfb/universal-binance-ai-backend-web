@@ -120,3 +120,11 @@ When making a later update, add a dated entry below rather than deleting histori
 - Evidence checked: The only full-suite failures were 31 identical `ModuleNotFoundError: No module named 'mcp'` failures from `tests/test_mcp_server.py`; the MCP adapter already had a dedicated optional extra, but `pip install -e '.[dev]'` did not install it.
 - Remaining limitation: The FastAPI `example` deprecation warning remains; live Binance connectivity and the new Render deployment still need runtime verification.
 - Next step: Verify Render deployment/health and run authenticated smoke checks for `/health`, `/dashboard`, OpenAPI, preflight, Spot, Futures, phase coverage, exports, and source/limitation fields.
+
+### 2026-12-10 06:36 BST — Fix run-all phase-one default injection bug
+- Commit: `46e074e` (`Pass phase one defaults in research orchestrator`), pushed to `main`.
+- Deployment: The currently observed Render service was still serving the pre-fix deployment when checked; wait for Render to build `46e074e` before treating live `/api/v1/research/run-all` as revalidated.
+- Tests: Full suite passed `605 passed, 1 warning`; the targeted run-all and phase-one tests passed `12 passed`.
+- Evidence checked: Live `/api/v1/research/run-all` previously stopped at Phase 1 with `ORCHESTRATOR_PHASE_EXCEPTION` / `AttributeError`; local reproduction identified `quote_asset` receiving FastAPI's `Query` object. The orchestrator now passes `quote_asset=None`, and direct Phase 1 execution returns real Binance coverage with explicit `INCOMPLETE` missing metrics when those metrics are unavailable.
+- Remaining limitation: Render deployment and authenticated dashboard smoke checks still need verification after the new commit; public preflight showed Binance Spot/USDⓈ-M/COIN-M as `UNAVAILABLE` from Render and must remain visibly blocked/incomplete.
+- Next step: Recheck Render build/live commit, then call `/api/v1/research/run-all` for Spot and Futures and verify it stops with evidence-backed `BLOCKED`/`INCOMPLETE` rather than an orchestrator exception.

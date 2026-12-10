@@ -200,3 +200,11 @@ When making a later update, add a dated entry below rather than deleting histori
 - Evidence checked: Each executed phase now retains its provider-reported `generated_at_utc` when present, or receives the orchestrator's UTC start timestamp when the phase omits one. Unexecuted blocked prerequisite records continue to show no fabricated timestamp.
 - Remaining limitation: A fallback timestamp records execution time, not proof that every upstream data source returned fresh data. Source URLs, missing data, and limitations remain separate evidence fields.
 - Next step: Verify Render serves `be00faa`, then continue authenticated Spot/Futures run-all smoke checks when the authenticated session is available.
+
+### 2026-12-10 07:28 BST — Phase execution windows shown in dashboard
+- Commit: `b7b5448` (`Expose phase execution windows in research runs`), pushed to `main`.
+- Deployment: Render auto-deployment is expected from the GitHub push; verify the new commit is live before relying on the dashboard timing display in production.
+- Tests: Targeted research/dashboard/auth tests passed `41 passed`; the full suite passed `609 passed`. Dashboard JavaScript syntax, Python compilation, and `git diff --check` passed.
+- Evidence checked: Executed phase records now include orchestrator start UTC, completion UTC, and duration milliseconds. The dashboard renders these fields per phase and labels prerequisite-blocked phases as `Not executed`. Provider `generated_at_utc` remains separate from the execution window.
+- Remaining limitation: Execution duration does not prove upstream freshness or data completeness. The authenticated dashboard smoke test still requires a browser session with the owner cookie.
+- Next step: Verify Render serves `b7b5448`, then continue authenticated Spot/Futures run-all smoke checks when the authenticated session is available.

@@ -256,3 +256,11 @@ When making a later update, add a dated entry below rather than deleting histori
 - Evidence checked: USDⓈ-M derivatives intelligence now reports section-level `source_freshness` and top-level `freshness_by_section` from provider `fundingTime`, open-interest `time`/`timestamp`, ratio `timestamp`, and order-book event/transaction timestamps. Retrieval time remains separate from source freshness.
 - Remaining limitation: Freshness is `UNKNOWN` when Binance omits a provider timestamp; thresholds are operational checks and do not prove complete historical coverage. COIN-M derivatives intelligence remains separately limited to its existing scan/coverage contract.
 - Next step: Verify Render deploy `8379e01`, rerun public health/auth boundary checks, then continue only if an authenticated owner browser session is available; do not request or change the existing password.
+
+### 2026-12-10 07:56 BST — On-chain block freshness made future-safe
+- Commit: `090734d` (`Expose honest on-chain block freshness`), pushed to `main`.
+- Deployment: Render auto-deployment triggered; verify the new code before treating the added fields as live.
+- Tests: Targeted on-chain/API tests passed `54`; full suite passed `616`; Python compilation, dashboard JavaScript syntax, and `git diff --check` passed.
+- Evidence checked: EVM native/token snapshots and cross-chain wallet/token snapshots now expose `snapshot_freshness`, `snapshot_age_seconds`, and `snapshot_future_skew_seconds`. Age is measured from the RPC block timestamp. Missing timestamps are `UNKNOWN`; future timestamps are `FUTURE_TIMESTAMP` with age withheld.
+- Remaining limitation: On-chain freshness has no universal stale threshold because block cadence differs by chain. Block-time freshness does not prove complete holder coverage, ownership, or transfer-history completeness.
+- Next step: Verify Render deployment `090734d` and public health/auth boundary. Authenticated Spot/Futures runs remain unavailable without the existing owner browser session; do not request or change the password.

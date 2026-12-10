@@ -2808,6 +2808,12 @@ async def stored_aggregate_trades(
     return {
         "status": "COMPLETED", "market": market, "symbol": symbol.upper(),
         "returned_count": len(rows), "trades": rows,
+        "source_freshness": assess_timestamp_freshness(
+            rows,
+            timestamp_keys=("event_time_ms", "trade_time_ms"),
+            stale_after_ms=5 * 60_000,
+            timestamp_label="persisted Binance aggregate-trade event timestamp",
+        ),
         "coverage_warning": "Only locally captured aggregate trades are returned; no historical backfill is performed.",
     }
 

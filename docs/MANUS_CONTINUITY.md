@@ -424,3 +424,11 @@ When making a later update, add a dated entry below rather than deleting histori
 - Evidence checked: Market Data Quality now uses `COALESCE(event_time_ms, transaction_time_ms)` for persisted order-book samples, matching the stored history endpoint. Render confirms the implementation commit is Live.
 - Remaining limitation: The quality audit still measures local persisted data only and cannot prove gap-free stream continuity. Authenticated owner Spot/Futures smoke tests remain unavailable without the existing owner browser session; no password was requested or changed.
 - Next step: Continue only with another explicit provider-timestamp freshness gap or an available authenticated owner session.
+
+### 2026-12-10 08:39 BST — Stored aggregate-trades freshness added
+- Commit: Pending; aggregate-trades history freshness change is prepared for the next commit.
+- Deployment: Not deployed yet.
+- Tests: Targeted aggregate-trades/market-quality/source-freshness tests passed `20`; full suite passed `623`; Python compilation and `git diff --check` passed.
+- Evidence checked: `GET /api/v1/history/aggregate-trades/{market}/{symbol}` now reports `source_freshness` from persisted Binance `event_time_ms`, falling back to `trade_time_ms`. Retrieval time is not used as source freshness.
+- Remaining limitation: The route exposes locally captured aggregate trades only and does not provide historical backfill or prove gap-free websocket capture. Authenticated owner Spot/Futures smoke tests still require the existing owner browser session.
+- Next step: Commit and push the aggregate-trades freshness change, verify Render deployment, then repeat public health/auth checks.

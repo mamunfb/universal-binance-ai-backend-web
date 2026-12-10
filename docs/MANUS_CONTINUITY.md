@@ -136,3 +136,11 @@ When making a later update, add a dated entry below rather than deleting histori
 - Evidence checked: Spot Phase 1 reported Binance HTTP 418 upstream unavailability. Futures Phase 1 reported USDⓈ-M and COIN-M metadata/ticker retrieval unavailable. Preflight separately observed USDⓈ-M and COIN-M exchange metadata as available, so this runtime remains partial and does not prove a complete market scan.
 - Remaining limitation: The dashboard page reports login is not configured because `OWNER_PASSWORD_HASH` and `SESSION_SECRET` are absent. News and on-chain providers are unavailable, and no trade candidate is eligible.
 - Next step: Continue with phase contract and source/limitation audit, then configure owner login only through Render environment settings if the user supplies/sets those values.
+
+### 2026-12-10 06:42 BST — Canonical run metadata exposed
+- Commit: `cd71e01` (`Expose canonical research run metadata`), pushed to `main`.
+- Deployment: Render auto-deployment after this push needs a fresh smoke check before the new fields are considered live.
+- Tests: Targeted phase/preflight/run-all suite passed `16 passed`; full suite passed `606 passed, 1 warning`; Python compilation passed.
+- Evidence checked: `/api/v1/research/run-all` now creates a non-secret `run_id`, reports UTC and BST timestamps, declares `Asia/Dhaka (BST, UTC+06:00)`, and preserves each executed phase's generated time, source URLs, missing data, and limitations.
+- Remaining limitation: The run stops at the first blocked/incomplete gate; it does not claim a 20-phase completion when prerequisites are unavailable. FastAPI's `example` deprecation warning remains.
+- Next step: Verify the new live run metadata on Render, then continue with export/dashboard contract coverage and owner-login configuration boundary.

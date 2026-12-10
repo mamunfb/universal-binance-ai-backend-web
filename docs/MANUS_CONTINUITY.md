@@ -112,3 +112,11 @@ When making a later update, add a dated entry below rather than deleting histori
 - Remaining limitation:
 - Next step:
 ```
+
+### 2026-12-10 06:34 BST — Full suite baseline and MCP dependency fix
+- Commit: `d6c623a` (`Ensure MCP adapter is installed in dev environments`), pushed to `main`.
+- Deployment: Render auto-deployment after this push was not re-verified in this checkpoint; the previously verified live deployment remains `684fa08` until Render confirms the new build.
+- Tests: Targeted research/auth suite passed `33 passed`; after adding `mcp>=1.9,<2.0` to the `dev` extra, the full suite passed `605 passed, 1 warning`.
+- Evidence checked: The only full-suite failures were 31 identical `ModuleNotFoundError: No module named 'mcp'` failures from `tests/test_mcp_server.py`; the MCP adapter already had a dedicated optional extra, but `pip install -e '.[dev]'` did not install it.
+- Remaining limitation: The FastAPI `example` deprecation warning remains; live Binance connectivity and the new Render deployment still need runtime verification.
+- Next step: Verify Render deployment/health and run authenticated smoke checks for `/health`, `/dashboard`, OpenAPI, preflight, Spot, Futures, phase coverage, exports, and source/limitation fields.

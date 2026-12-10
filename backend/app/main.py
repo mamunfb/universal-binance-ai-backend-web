@@ -3929,6 +3929,12 @@ async def spot_klines(
         "interval": interval,
         "count": len(rows),
         "klines": rows,
+        "source_freshness": assess_timestamp_freshness(
+            [{"closeTime": row[6]} for row in rows if isinstance(row, (list, tuple)) and len(row) > 6],
+            timestamp_keys=("closeTime",),
+            stale_after_ms=3 * 60 * 60_000,
+            timestamp_label="Binance Spot kline close timestamp",
+        ),
     }
 
 

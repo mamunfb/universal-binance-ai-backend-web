@@ -464,3 +464,11 @@ When making a later update, add a dated entry below rather than deleting histori
 - Evidence checked: `GET /api/v1/history/derivatives-signals/{symbol}` now measures freshness from each persisted snapshot's `end_time_ms`. This field is derived from the latest provider open-interest timestamp used by the analysis window; local `generated_at` is not used as source freshness. The threshold is three requested periods.
 - Remaining limitation: Signal snapshots are locally stored analysis records and do not prove complete USDⓈ-M historical coverage. Authenticated owner Spot/Futures smoke tests still require the existing owner browser session.
 - Next step: Commit and push the derivatives-signal freshness change, verify Render deployment, then repeat public health/auth checks.
+
+### 2026-12-10 08:46 BST — Stored derivatives-signal freshness deployed and smoke-verified
+- Commit: `309d8c1` (`Expose derivatives signal freshness`), pushed to `main`.
+- Deployment: Render service `universal-binance-ai-backend-web-1` shows `309d8c1` as `Live`.
+- Tests: Targeted derivatives-signal/advanced-analysis/source-freshness tests passed `17`; full suite passed `624`; Python compilation and `git diff --check` passed. Production `/health` returned `200`, `/login` returned `200`, unauthenticated `/dashboard` returned `303` to `/login?next=/dashboard`, protected `/api/v1/research/run-all` returned `401`, and protected derivatives-signal history returned `401`.
+- Evidence checked: Stored derivatives-signal history freshness is measured from persisted analysis `end_time_ms`, which is derived from the latest provider open-interest timestamp; local `generated_at` is kept separate. Render confirms the implementation commit is Live.
+- Remaining limitation: Signal snapshots are locally stored USDⓈ-M analysis records and do not prove complete historical coverage. Authenticated owner Spot/Futures smoke tests still require the existing owner browser session; no password was requested or changed.
+- Next step: Continue only with another explicit provider-timestamp freshness gap or an available authenticated owner session.

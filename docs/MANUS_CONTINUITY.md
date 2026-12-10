@@ -224,3 +224,11 @@ When making a later update, add a dated entry below rather than deleting histori
 - Evidence checked: Executed phase records now expose `freshness`, using `UNKNOWN` when no upstream freshness value is supplied. Unexecuted prerequisite phases use `NOT_EXECUTED`. The dashboard displays freshness separately from execution timing and source URLs.
 - Remaining limitation: Most providers do not expose a measured freshness age, so `UNKNOWN` remains the honest value until source-specific freshness is available. Authenticated owner smoke tests still require the existing browser session.
 - Next step: Verify Render deployment and live protected boundary, then continue source-specific freshness audit.
+
+### 2026-12-10 07:40 BST — Direct Spot/Futures scan freshness contract aligned
+- Commit: `7e7c463` (`Expose honest freshness on direct market scans`), pushed to `main`.
+- Deployment: Render auto-deployment triggered; verify the new commit after build completion.
+- Tests: Targeted scan/run-all/dashboard tests passed `36`; full suite passed `609`. Python compilation, dashboard JavaScript syntax, and `git diff --check` passed.
+- Evidence checked: Direct Spot Phase 1 and combined USDⓈ-M/COIN-M Futures scan responses now expose `freshness: UNKNOWN` plus a note that `generated_at` is retrieval time only. No exchange response age is inferred.
+- Remaining limitation: A measured freshness age still requires source-specific event or server timestamps. Authenticated owner smoke tests still require the existing browser session.
+- Next step: Verify the Render deployment and live boundary, then continue auditing source-specific freshness fields without fabricating age.

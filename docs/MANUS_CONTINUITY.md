@@ -144,3 +144,11 @@ When making a later update, add a dated entry below rather than deleting histori
 - Evidence checked: `/api/v1/research/run-all` now creates a non-secret `run_id`, reports UTC and BST timestamps, declares `Asia/Dhaka (BST, UTC+06:00)`, and preserves each executed phase's generated time, source URLs, missing data, and limitations.
 - Remaining limitation: The run stops at the first blocked/incomplete gate; it does not claim a 20-phase completion when prerequisites are unavailable. FastAPI's `example` deprecation warning remains.
 - Next step: Verify the new live run metadata on Render, then continue with export/dashboard contract coverage and owner-login configuration boundary.
+
+### 2026-12-10 06:43 BST — Canonical metadata live-verified
+- Commit: `bf95ede` (`Record canonical run metadata checkpoint`), pushed to `main`.
+- Deployment: Render propagated the canonical metadata build after a short delay.
+- Tests: Live Spot `/api/v1/research/run-all` returned `200` with a non-secret `research-...` run ID, BST timestamp ending `+06:00`, the Asia/Dhaka timezone declaration, and phase-level `generated_at_utc`, `source_urls`, `missing_data`, and `limitations` fields.
+- Evidence checked: The live run remains `STOPPED` at Phase 1 with `BLOCKED`; no candidate selection or final ranking is enabled.
+- Remaining limitation: Owner login remains unconfigured until Render receives `OWNER_PASSWORD_HASH` and `SESSION_SECRET`; no secret is stored in GitHub.
+- Next step: Audit dashboard/export response contracts and preserve the same run metadata and evidence fields there.

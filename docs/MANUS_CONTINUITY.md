@@ -232,3 +232,11 @@ When making a later update, add a dated entry below rather than deleting histori
 - Evidence checked: Direct Spot Phase 1 and combined USDⓈ-M/COIN-M Futures scan responses now expose `freshness: UNKNOWN` plus a note that `generated_at` is retrieval time only. No exchange response age is inferred.
 - Remaining limitation: A measured freshness age still requires source-specific event or server timestamps. Authenticated owner smoke tests still require the existing browser session.
 - Next step: Verify the Render deployment and live boundary, then continue auditing source-specific freshness fields without fabricating age.
+
+### 2026-12-10 07:45 BST — Exchange-timestamp freshness measurement added
+- Commit: `75d3369` (`Measure freshness from exchange timestamps`), pushed to `main`.
+- Deployment: Render auto-deployment triggered; verify the code build before treating measured freshness as live.
+- Tests: Focused freshness/scanner/Phase 1 tests passed `21`; full suite passed `611`. Python compilation, dashboard JavaScript syntax, and `git diff --check` passed.
+- Evidence checked: Spot and Futures scanners now inspect exchange-provided `closeTime`/`eventTime` values. They report `FRESH`, `STALE`, `FUTURE_TIMESTAMP`, or `UNKNOWN` with the latest exchange timestamp, age, and threshold. USDⓈ-M and COIN-M freshness remains separate.
+- Remaining limitation: If Binance omits event timestamps or the runtime is blocked, freshness remains `UNKNOWN` and the scan remains `BLOCKED`/`INCOMPLETE` as applicable. Retrieval time is never used as market freshness.
+- Next step: Verify Render deployment and live health/auth boundary, then continue the source/freshness audit for non-ticker providers.

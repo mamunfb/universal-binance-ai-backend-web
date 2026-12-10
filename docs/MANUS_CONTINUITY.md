@@ -304,3 +304,11 @@ When making a later update, add a dated entry below rather than deleting histori
 - Evidence checked: `GET /api/v1/history/funding-rates/USD_M/{symbol}` now reports `source_freshness` from persisted Binance `funding_time_ms` values. The freshness threshold is three eight-hour funding intervals. Retrieval time is not used.
 - Remaining limitation: This route exposes locally stored USDⓈ-M history only. It is not a complete exchange archive, and COIN-M funding history is not exposed by this route. Authenticated owner smoke tests still require the existing owner browser session.
 - Next step: Commit and push the change, verify Render deployment, then repeat production health/auth checks.
+
+### 2026-12-10 08:13 BST — Funding history freshness live-verified
+- Commit: `a7ee25d` (`Expose funding history freshness`), pushed to `main`.
+- Deployment: Render service `universal-binance-ai-backend-web-1` shows `a7ee25d` as `Live`.
+- Tests: Targeted funding/derivatives/freshness tests passed `26`; full suite passed `619`; Python compilation and `git diff --check` passed. Production `/health` and `/login` returned `200`; unauthenticated `/dashboard` redirected to `/login?next=/dashboard`; protected `/api/v1/research/run-all` returned `401`.
+- Evidence checked: Persisted USDⓈ-M funding history now reports `source_freshness` from stored Binance `funding_time_ms`. The route does not use retrieval time as source freshness.
+- Remaining limitation: The stored route covers USDⓈ-M local history only and does not prove complete exchange history. Authenticated owner Spot/Futures smoke tests still require the existing owner browser session.
+- Next step: Continue with another provider-timestamp audit only where the timestamp semantics are explicit. Preserve `UNKNOWN` where a provider omits timestamps.

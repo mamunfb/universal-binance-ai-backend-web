@@ -36,6 +36,9 @@ def test_signal_performance_api_reads_local_snapshots_and_candles(monkeypatch, t
     payload = response.json()
     assert payload["horizons"]["1"]["sample_size"] == 1
     assert payload["horizons"]["1"]["mean_net_hypothetical_return_percent"] == 0.9
+    assert payload["signal_source_freshness"]["status"] == "STALE"
+    assert payload["signal_source_freshness"]["latest_source_timestamp_ms"] == hour
+    assert "Outcome candle close timestamps" in payload["signal_source_freshness_note"]
 
 
 def test_signal_performance_api_validates_parameters():

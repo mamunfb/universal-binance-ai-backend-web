@@ -488,3 +488,11 @@ When making a later update, add a dated entry below rather than deleting histori
 - Evidence checked: The live Render dashboard reports `742a9a3` as the last successfully deployed commit. Market-confluence history freshness uses only persisted Binance `reference_close_time_ms`; snapshots without that timestamp remain `UNKNOWN`.
 - Remaining limitation: Authenticated owner Spot/Futures smoke tests require the existing owner browser session. The existing password was not requested or changed. Signal-performance freshness remains separate from market-confluence reference-candle freshness.
 - Next step: Stop this source-specific freshness checkpoint and continue only for another explicit provider-timestamp gap or when the authenticated owner session is available.
+
+### 2026-12-10 08:52 BST — Signal-performance source freshness separated from outcomes
+- Commit: Pending; signal-performance freshness change is prepared for the next commit.
+- Deployment: Not deployed yet.
+- Tests: Targeted signal-performance/derivatives/source-freshness tests passed `9`; full suite passed `624`; Python compilation and `git diff --check` passed.
+- Evidence checked: `GET /api/v1/analysis/derivatives/signal-performance/{symbol}` now exposes `signal_source_freshness` from persisted signal snapshots' `end_time_ms`, which is derived from the provider open-interest timestamp used by the signal input. The response explicitly states that historical outcome candle close timestamps are not used as current signal freshness.
+- Remaining limitation: Performance results remain an observational forward-outcome study over local USDⓈ-M signal and candle stores. Missing or selectively collected history can reduce coverage. Authenticated owner Spot/Futures smoke tests still require the existing owner browser session.
+- Next step: Commit and push this change, verify Render reaches `Live`, then repeat public health/auth boundary checks. Continue only for another explicit provider-timestamp gap or an available authenticated owner session.

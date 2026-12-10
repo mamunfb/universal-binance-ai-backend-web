@@ -3830,10 +3830,29 @@ async def evaluate_historical_signal_performance(
     round_trip_cost_bps: float = Query(default=0.0, ge=0, le=500),
 ) -> dict:
     try:
+        signal_history = await asyncio.to_thread(
+            derivatives_signal_store.history, symbol, period=period, limit=limit
+        )
         engine = HistoricalSignalPerformance(derivatives_signal_store, historical_kline_store)
-        return await asyncio.to_thread(
+        result = await asyncio.to_thread(
             engine.evaluate, symbol, period, price_interval, limit, round_trip_cost_bps,
         )
+        period_ms = {
+            "5m": 300_000, "15m": 900_000, "30m": 1_800_000,
+            "1h": 3_600_000, "2h": 7_200_000, "4h": 14_400_000,
+            "6h": 21_600_000, "12h": 43_200_000, "1d": 86_400_000,
+        }[period]
+        result["signal_source_freshness"] = assess_timestamp_freshness(
+            signal_history.get("snapshots", []),
+            timestamp_keys=("end_time_ms",),
+            stale_after_ms=3 * period_ms,
+            timestamp_label="persisted Binance derivatives signal window end timestamp",
+        )
+        result["signal_source_freshness_note"] = (
+            "This freshness describes the provider-derived timestamp of stored signal inputs. "
+            "Outcome candle close timestamps are historical validation data and are not used as current signal freshness."
+        )
+        return result
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 

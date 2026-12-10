@@ -1,0 +1,114 @@
+# Manus continuity handoff
+
+This file is the persistent handoff for future Manus sessions or another Manus account working on this repository. Read it before changing code, deployment settings, or analysis behavior.
+
+## Project
+
+- Repository: `mamunfb/universal-binance-ai-backend-web`
+- Repository URL: https://github.com/mamunfb/universal-binance-ai-backend-web
+- Default branch: `main`
+- Product: Universal Binance AI Backend
+- Purpose: private, research-only crypto market intelligence for Binance Spot and Futures.
+- Safety boundary: never place, modify, cancel, or simulate exchange orders; never request withdrawal or trading credentials; never commit secrets.
+
+## User instructions
+
+The user wants the application implemented and audited according to both master prompts:
+
+- Futures prompt: https://docs.google.com/document/d/1tZYlMcsfw93NH4-BlaTjHgp68hJWYdagLApYNUgB1XA/edit?usp=drivesdk
+- Spot prompt: https://docs.google.com/document/d/1tkeJUS_0sDwf7blAZrIqq7ApWDpzX1r6ml_B4rOarpQ/edit?usp=drivesdk
+
+Repository copies are the durable source for implementation work:
+
+- `master-prompts/MASTER_PROMPT_01_SPOT.md`
+- `docs/MASTER_PROMPT_IMPLEMENTATION_PLAN.md`
+
+If the Google Docs are unavailable, continue using the repository copies and this handoff. Do not claim that a full 20-phase run completed unless the required data and validation were actually available.
+
+## Non-negotiable analysis rules
+
+1. Spot mode uses Binance Spot only as the trading market. It is long-only: buy then sell. No short, leverage, margin, or borrowing.
+2. Futures mode uses USDⓈ-M as primary, COIN-M where supported, and Spot only as reference. Long and short analysis are allowed, with contract, margin, funding, liquidation, and leverage disclosures.
+3. Scan the complete eligible Binance market dynamically. Never silently substitute a fixed sample. Report available, eligible, scanned, failed, excluded, and newly listed counts.
+4. Use Binance Official API as the primary market-data source. Record source, retrieval time, BST (UTC+6) timestamps, freshness, missing data, and limitations for every phase.
+5. Never fabricate prices, volume, news, timestamps, probabilities, indicators, backtest results, entry times, or trade levels. If evidence is missing, use `UNKNOWN`, `INCOMPLETE`, `BLOCKED`, `WAIT`, or `NO TRADE` as appropriate.
+6. News claims require direct source URLs, publisher, publication/event time when available, verification status, and independent confirmation where possible.
+7. Statistical probabilities require a documented validated method, dataset, sample size, and limitations. Otherwise use `Probability: NOT ESTABLISHED` and separate qualitative confidence from risk score.
+8. Do not show a candidate as a valid trade without liquidity/data-quality gates, multi-timeframe review, risk/reward review, red-team review, and final audit.
+9. Every selected setup needs entry zone, confirmation conditions, stop loss, take-profit levels, fees/slippage or funding assumptions, holding-period estimate, invalidation conditions, signal expiration, and BST timestamps.
+10. The system is research-only. It must not execute, modify, cancel, or recommend automatic exchange orders.
+
+## Current Render deployment
+
+- Render service: `universal-binance-ai-backend-web-1`
+- Service URL: https://universal-binance-ai-backend-web-1.onrender.com
+- Repository deployed: `mamunfb/universal-binance-ai-backend-web`
+- Branch: `main`
+- Plan: Free (`$0/month`)
+- Latest deployed commit at handoff: `684fa08` (`Expose phase one evidence gap breakdown`)
+- Latest deployment result: `Deploy succeeded | Live`
+- Render deployment duration observed: about 39.5 seconds.
+- The service root redirects to `/dashboard`; unauthenticated access redirects to `/login?next=/dashboard`.
+- The server starts Uvicorn on port `10000` and Render health probing works. A `HEAD /` request returning `405` is expected because the app allows `GET /`; do not treat that alone as a deployment failure.
+- Current build warning observed: `FastAPIDeprecationWarning` for FastAPI `example`; use `examples` when touching that code, but do not make unrelated changes solely for this warning.
+
+## Known limitations to preserve honestly
+
+- Render shared IPs may receive Binance public API blocking responses. A live Binance-backed signal must be `BLOCKED` or `INCOMPLETE` until connectivity is actually verified.
+- CoinGecko fallback is global context only. It is not a Binance exchange scan and must never be presented as Binance coverage.
+- RSS/Atom ingestion is not equivalent to complete per-candidate web search and independent source verification.
+- On-chain coverage is configuration-dependent.
+- Historical validation and probabilities remain `INCOMPLETE` or `NOT_ESTABLISHED` until adequate data and validation exist.
+- Local collectors are opt-in and may not prove gap-free or complete coverage.
+
+## Work already present in the repository
+
+The repository already contains Spot and Futures scanners, technical indicators, multi-timeframe analysis, order-book and order-flow evidence, funding/open-interest history, derivatives ratios, basis comparison, market evidence, news triage/verification, EVM intelligence, historical storage, phase APIs, tests, a private dashboard, and a read-only MCP adapter. Read the relevant files and tests before adding duplicate logic.
+
+Important references:
+
+- `README.md`
+- `docs/MASTER_PROMPT_IMPLEMENTATION_PLAN.md`
+- `docs/MARKET_DATA_QUALITY.md`
+- `docs/MARKET_EVIDENCE_API.md`
+- `docs/FUTURES_API.md`
+- `docs/DERIVATIVES_API.md`
+- `docs/NEWS_VERIFICATION.md`
+- `docs/ONCHAIN_INTELLIGENCE.md`
+- `docs/AI_CLIENT_INTEGRATION.md`
+- `tests/`
+
+## Current task checkpoint
+
+At the time this handoff was created:
+
+- GitHub was connected through the Manus session.
+- The repository was cloned and verified clean at `684fa08` before this handoff change.
+- The new Render deployment from `main` was live.
+- The user requested that this continuity process be persisted in GitHub before further implementation work.
+- The next work is to run the repository test/smoke suite, audit the deployed Spot/Futures mode behavior against the two prompts, and then implement only evidence-backed gaps.
+
+## Resume procedure
+
+1. Read this file, `README.md`, and `docs/MASTER_PROMPT_IMPLEMENTATION_PLAN.md`.
+2. Check `git status`, current branch, latest commit, and Render deployment status.
+3. Run the smallest relevant test set before editing; then run the full test suite before pushing.
+4. Verify public Binance connectivity from the actual runtime. If blocked, preserve a visible `BLOCKED`/`INCOMPLETE` state.
+5. Test authentication, `/health`, `/dashboard`, preflight, Spot mode, Futures mode, phase coverage, exports, and source/limitation fields.
+6. Keep Spot and Futures data and risk figures separated.
+7. Commit small, reviewable changes. Push only after tests and deployment-impact checks pass.
+8. Update this file after each meaningful milestone with the commit hash, deployment result, tests, remaining limitations, and exact next step.
+
+## Handoff update format
+
+When making a later update, add a dated entry below rather than deleting historical checkpoints:
+
+```text
+### YYYY-MM-DD HH:MM BST — <short milestone>
+- Commit:
+- Deployment:
+- Tests:
+- Evidence checked:
+- Remaining limitation:
+- Next step:
+```

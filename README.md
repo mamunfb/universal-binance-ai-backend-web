@@ -45,6 +45,8 @@ Futures coverage is based on exchangeInfo symbols marked TRADING and the selecte
 - docs/ — architecture, source inventory, and operating rules
 - tests/ — automated tests
 
+For cross-session or cross-account continuation, read [docs/MANUS_CONTINUITY.md](docs/MANUS_CONTINUITY.md) first. It records the active prompts, deployment checkpoint, known limitations, and exact resume procedure.
+
 ## Upstream source projects
 Upstream projects will be evaluated and integrated individually. They will not be blindly copied into this repository. Each source must have its license, maintenance status, security posture, and relevance reviewed first. See docs/REPOSITORY_IMPORT_PLAN.md.
 

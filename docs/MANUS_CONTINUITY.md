@@ -288,3 +288,11 @@ When making a later update, add a dated entry below rather than deleting histori
 - Evidence checked: Direct USDⓈ-M/COIN-M premium-index responses now measure `source_freshness` from provider `time`/`timestamp`. Funding-info exposes `UNKNOWN` when its parameter-adjustment records have no provider timestamp. Retrieval time remains separate.
 - Remaining limitation: Funding-info is not a funding-event history endpoint. Authenticated owner Spot/Futures smoke tests still require the existing owner browser session.
 - Next step: Commit and push this freshness audit, verify Render deployment, then smoke-test the public health/auth boundary and direct Futures endpoint where runtime connectivity permits.
+
+### 2026-12-10 08:10 BST — Premium-index freshness live-verified
+- Commit: `48c83fd` (`Expose futures premium freshness`), pushed to `main`.
+- Deployment: Render service `universal-binance-ai-backend-web-1` shows `48c83fd` as `Live`.
+- Tests: Targeted tests passed `30`; full suite passed `619`; Python compilation, dashboard JavaScript syntax, and `git diff --check` passed. Production `/health` and `/login` returned `200`; unauthenticated `/dashboard` redirected to `/login?next=/dashboard`; protected run-all and premium-index endpoints returned `401`.
+- Evidence checked: Premium-index freshness is measured from Binance provider `time`/`timestamp`. Funding-info returns `UNKNOWN` when parameter-adjustment records contain no provider timestamp. No retrieval time was used as source freshness.
+- Remaining limitation: Authenticated owner cookie is not available in this sandbox browser session, so authenticated Spot/Futures run-all and direct premium-index response checks were not run. Existing password was not requested or changed.
+- Next step: Continue with the next evidence-backed endpoint audit only if a provider timestamp exists; otherwise preserve `UNKNOWN`. Run authenticated Spot/Futures smoke tests when the existing owner browser session is available.

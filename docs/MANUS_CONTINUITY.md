@@ -128,3 +128,11 @@ When making a later update, add a dated entry below rather than deleting histori
 - Evidence checked: Live `/api/v1/research/run-all` previously stopped at Phase 1 with `ORCHESTRATOR_PHASE_EXCEPTION` / `AttributeError`; local reproduction identified `quote_asset` receiving FastAPI's `Query` object. The orchestrator now passes `quote_asset=None`, and direct Phase 1 execution returns real Binance coverage with explicit `INCOMPLETE` missing metrics when those metrics are unavailable.
 - Remaining limitation: Render deployment and authenticated dashboard smoke checks still need verification after the new commit; public preflight showed Binance Spot/USDⓈ-M/COIN-M as `UNAVAILABLE` from Render and must remain visibly blocked/incomplete.
 - Next step: Recheck Render build/live commit, then call `/api/v1/research/run-all` for Spot and Futures and verify it stops with evidence-backed `BLOCKED`/`INCOMPLETE` rather than an orchestrator exception.
+
+### 2026-12-10 06:39 BST — New Render deployment smoke-verified
+- Commit: `46e074e` behavior is live; continuity documentation update follows in this commit.
+- Deployment: `https://universal-binance-ai-backend-web-1.onrender.com` is live. `/health`, `/openapi.json`, `/docs`, and `/api/v1/research/preflight` returned `200`; `/dashboard` redirects to `/login?next=/dashboard`.
+- Tests: Live Spot and Futures `/api/v1/research/run-all` both returned `200`, stopped at Phase 1 with `run_status=STOPPED`, `candidate_selection_allowed=false`, and `final_ranking_allowed=false`; no orchestrator exception occurred.
+- Evidence checked: Spot Phase 1 reported Binance HTTP 418 upstream unavailability. Futures Phase 1 reported USDⓈ-M and COIN-M metadata/ticker retrieval unavailable. Preflight separately observed USDⓈ-M and COIN-M exchange metadata as available, so this runtime remains partial and does not prove a complete market scan.
+- Remaining limitation: The dashboard page reports login is not configured because `OWNER_PASSWORD_HASH` and `SESSION_SECRET` are absent. News and on-chain providers are unavailable, and no trade candidate is eligible.
+- Next step: Continue with phase contract and source/limitation audit, then configure owner login only through Render environment settings if the user supplies/sets those values.

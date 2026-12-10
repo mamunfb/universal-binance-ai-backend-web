@@ -520,3 +520,11 @@ When making a later update, add a dated entry below rather than deleting histori
 - Evidence checked: Price-path responses now expose historical outcome candle freshness from Binance `close_time_ms` while explicitly separating it from saved confluence signal-source freshness. Render deploys page reports `eff1dd9` as Live.
 - Remaining limitation: Price paths remain local OHLC history and may be gapped, partial, pending, or unavailable. Authenticated owner Spot/Futures smoke tests require the existing owner browser session; the existing password was not requested or changed.
 - Next step: Stop this source-specific freshness checkpoint and continue only for another explicit provider-timestamp gap or when the authenticated owner session is available.
+
+### 2026-12-10 09:05 BST — New-account Bengali handoff prompt added
+- Commit: Pending; `docs/NEW_ACCOUNT_HANDOFF_PROMPT_BN.md` is prepared for transfer to another Manus account.
+- Deployment: No application code changed; the previously verified `eff1dd9` implementation remains Live on Render.
+- Tests: No code behavior changed in this documentation-only milestone. The latest implementation baseline remains `625 passed`, with Python compilation and `git diff --check` successful.
+- Evidence checked: The new prompt identifies the repository, branch, latest implementation and continuity commits, Render service, test baseline, research-only rules, freshness rules, login boundary, commit attribution, and exact resume procedure.
+- Remaining limitation: The new account must connect GitHub and read the repository handoff before continuing. The existing owner password remains undisclosed and unchanged.
+- Next step: Commit and push the handoff file and checkpoint. A new account should begin from the latest `main` branch and this handoff file.

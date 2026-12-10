@@ -44,6 +44,16 @@ def test_dashboard_displays_actual_source_period_when_reported():
     html = (Path(__file__).resolve().parents[1] / "dashboard" / "index.html").read_text()
     assert "x.period?'<p><b>Stored period:</b> '+escapeHtml(x.period)" in html
 
+
+def test_dashboard_displays_research_run_identity_and_evidence_metadata():
+    html = (Path(__file__).resolve().parents[1] / "dashboard" / "index.html").read_text()
+    assert "Run ID:</b>" in html
+    assert "Generated UTC:</b>" in html
+    assert "r.generated_at_bst" in html
+    assert "r.requested_timezone" in html
+    assert "item.source_urls" in html
+    assert "item.missing_data" in html
+
 def test_dashboard_displays_future_clock_skew_separately_from_age():
     html = (Path(__file__).resolve().parents[1] / "dashboard" / "index.html").read_text()
     assert "Future clock skew (ms):" in html

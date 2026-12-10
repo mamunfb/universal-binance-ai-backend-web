@@ -416,3 +416,11 @@ When making a later update, add a dated entry below rather than deleting histori
 - Evidence checked: The local Market Data Quality audit now selects `COALESCE(event_time_ms, transaction_time_ms)` for stored order-book samples, matching the history API's provider-timestamp fallback. The response labels the timestamp source as `event_time_ms_or_transaction_time_ms`.
 - Remaining limitation: This measures the latest persisted provider timestamp but does not reconstruct missing sample intervals or prove gap-free depth-stream continuity. Authenticated owner Spot/Futures smoke tests still require the existing owner browser session.
 - Next step: Commit and push the consistency fix, verify Render deployment, then repeat public health/auth checks.
+
+### 2026-12-10 08:38 BST — Order-book quality fallback deployed and smoke-verified
+- Commit: `2e6e44c` (`Align order-book quality timestamp fallback`), pushed to `main`.
+- Deployment: Render service `universal-binance-ai-backend-web-1` shows `2e6e44c` as `Live`.
+- Tests: Targeted market-quality/order-book/source-freshness tests passed `22`; full suite passed `623`; Python compilation and `git diff --check` passed. Production `/health` returned `200`, `/login` returned `200`, unauthenticated `/dashboard` returned `303` to `/login?next=/dashboard`, and protected `/api/v1/research/run-all` returned `401`.
+- Evidence checked: Market Data Quality now uses `COALESCE(event_time_ms, transaction_time_ms)` for persisted order-book samples, matching the stored history endpoint. Render confirms the implementation commit is Live.
+- Remaining limitation: The quality audit still measures local persisted data only and cannot prove gap-free stream continuity. Authenticated owner Spot/Futures smoke tests remain unavailable without the existing owner browser session; no password was requested or changed.
+- Next step: Continue only with another explicit provider-timestamp freshness gap or an available authenticated owner session.

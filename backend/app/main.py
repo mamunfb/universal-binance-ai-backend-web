@@ -2624,6 +2624,10 @@ async def futures_open_interest(
         "status": "COMPLETED", "market": market, "symbol": symbol.upper(),
         "source": f"Binance {market} public REST openInterest",
         "generated_at": datetime.now(timezone.utc).isoformat(), "data": data,
+        "source_freshness": assess_timestamp_freshness(
+            [data], timestamp_keys=("time", "timestamp"),
+            stale_after_ms=5 * 60_000, timestamp_label="open-interest snapshot timestamp",
+        ),
     }
 
 

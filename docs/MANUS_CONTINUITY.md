@@ -160,3 +160,11 @@ When making a later update, add a dated entry below rather than deleting histori
 - Evidence checked: The research run panel now displays the non-secret run ID, UTC/BST timestamps, requested timezone, phase source URLs, and phase missing-data fields. All remote values continue through the existing HTML escaping path.
 - Remaining limitation: There is no backend persisted full-run export endpoint yet; the dashboard's existing public snapshot CSV/JSON export remains separate and clearly labeled as CoinGecko/global context.
 - Next step: Verify the new dashboard markup live, then decide whether a read-only run JSON export should be added without inventing persistence or replay semantics.
+
+### 2026-12-10 06:48 BST — Current research run JSON export added
+- Commit: `5ba536f` (`Add read-only research run JSON export`), pushed to `main`.
+- Deployment: Render auto-deployment after this push needs a fresh dashboard smoke check; the owner dashboard remains inaccessible until login environment variables are configured.
+- Tests: Dashboard markup tests passed `20 passed`; extracted dashboard JavaScript passed `node --check`; full suite passed `607 passed, 1 warning`.
+- Evidence checked: After a successful serial research call, the dashboard enables `Download current run JSON` and downloads the exact current read-only response, including run ID, timestamps, source URLs, missing data, limitations, and blocked status. No server-side replay or fabricated persistence was added.
+- Remaining limitation: The export is available only in the current authenticated browser session; there is still no persisted run-history store for the 20-phase orchestrator.
+- Next step: Smoke-test the deployed dashboard after owner login is configured; continue only with evidence-backed gaps.

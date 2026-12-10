@@ -20,6 +20,35 @@ def _within_window(item: dict[str, Any], cutoff: datetime) -> bool:
         return True
 
 
+def _publication_freshness(items: list[dict[str, Any]], stale_after_hours: int) -> dict[str, Any]:
+    now = datetime.now(timezone.utc)
+    published: list[datetime] = []
+    for item in items:
+        value = item.get("published_at")
+        if not value:
+            continue
+        try:
+            parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+            published.append(parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc))
+        except (TypeError, ValueError):
+            continue
+    stale_after_ms = stale_after_hours * 60 * 60 * 1000
+    if not published:
+        return {
+            "status": "UNKNOWN", "latest_published_at": None, "age_ms": None,
+            "stale_after_ms": stale_after_ms,
+            "note": "No valid publication timestamp was returned; retrieval time is not news freshness.",
+        }
+    latest = max(published)
+    age_ms = max(0, int((now - latest).total_seconds() * 1000))
+    return {
+        "status": "STALE" if age_ms > stale_after_ms else "FRESH",
+        "latest_published_at": latest.isoformat(), "age_ms": age_ms,
+        "stale_after_ms": stale_after_ms,
+        "note": "Age is measured from the latest valid publisher publication timestamp.",
+    }
+
+
 async def collect_news_intelligence(
     provider: RSSNewsProvider,
     sources: list[dict[str, str]],
@@ -64,6 +93,7 @@ async def collect_news_intelligence(
             label: sum(1 for item in verified if item["verification_status"] == label)
             for label in ("CONFIRMED", "PARTIALLY_CONFIRMED", "UNVERIFIED", "EXPIRED", "FALSE")
         },
+        "source_freshness": _publication_freshness(verified, stale_after_hours),
         "items": verified[:limit],
         "verification_policy": (
             "CONFIRMED means a configured primary-domain item has a similar-title candidate "

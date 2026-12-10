@@ -72,6 +72,7 @@ async def test_collect_news_marks_items_unverified_and_reports_coverage():
     assert result["status"] == "COMPLETED"
     assert result["items"][0]["verification_status"] == "UNVERIFIED"
     assert result["items"][0]["matched_symbols"] == ["BTC"]
+    assert result["source_freshness"]["status"] == "FRESH"
 
 
 async def test_collect_news_retries_a_transient_source_failure():
@@ -99,3 +100,4 @@ async def test_no_sources_is_blocked_not_empty_success():
     result = await collect_news_intelligence(RSSNewsProvider(), [], ["BTC"])
     assert result["status"] == "BLOCKED"
     assert result["returned_count"] == 0
+    assert result["source_freshness"]["status"] == "UNKNOWN"

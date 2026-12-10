@@ -22,6 +22,7 @@ def test_phase_two_is_blocked_without_configured_sources(monkeypatch):
     assert payload["phase_number"] == 2
     assert payload["phase_status"] == "BLOCKED"
     assert payload["returned_count"] == 0
+    assert payload["source_freshness"]["status"] == "UNKNOWN"
     assert payload["candidate_selection_allowed"] is False
 
 

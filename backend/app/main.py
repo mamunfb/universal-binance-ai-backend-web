@@ -382,6 +382,7 @@ async def research_phase_two(
             "source_urls": source_urls, "configured_source_count": 0,
             "successful_source_count": 0, "failed_source_count": 0,
             "raw_item_count": 0, "unique_url_count": 0, "returned_count": 0,
+            "source_freshness": {"status": "UNKNOWN"},
             "items": [], "candidate_selection_allowed": False, "trading_enabled": False,
             "coverage_warning": "No HTTPS RSS/Atom sources are configured; global news intelligence cannot run.",
         }
@@ -399,6 +400,7 @@ async def research_phase_two(
             "source_urls": source_urls, "configured_source_count": len(sources),
             "successful_source_count": 0, "failed_source_count": len(sources),
             "raw_item_count": 0, "unique_url_count": 0, "returned_count": 0,
+            "source_freshness": {"status": "UNKNOWN"},
             "items": [], "error": type(exc).__name__, "error_detail": str(exc),
             "candidate_selection_allowed": False, "trading_enabled": False,
         }
@@ -411,6 +413,7 @@ async def research_phase_two(
         "window_hours": result["window_hours"], "raw_item_count": result["raw_item_count"],
         "unique_url_count": result["unique_url_count"], "returned_count": result["returned_count"],
         "verification_status_counts": result["verification_status_counts"], "items": result["items"],
+        "source_freshness": result.get("source_freshness", {"status": "UNKNOWN"}),
         "verification_policy": result["verification_policy"], "coverage_warning": result["coverage_warning"],
         "candidate_selection_allowed": False, "trading_enabled": False,
     }
@@ -447,6 +450,7 @@ async def research_phase_three(
         "configured_source_count": phase_two.get("configured_source_count", 0),
         "successful_source_count": phase_two.get("successful_source_count", 0),
         "failed_source_count": phase_two.get("failed_source_count", 0),
+        "source_freshness": phase_two.get("source_freshness", {"status": "UNKNOWN"}),
         "raw_item_count": phase_two.get("raw_item_count", 0),
         "unique_url_count": phase_two.get("unique_url_count", 0),
         "analyzed_item_count": len(analyzed),

@@ -360,3 +360,11 @@ When making a later update, add a dated entry below rather than deleting histori
 - Evidence checked: `GET /api/v1/history/klines/{market}/{symbol}` now reports freshness from persisted `close_time_ms` for Spot, USDⓈ-M, and COIN-M. Local `collected_at` is not used as source freshness. Existing coverage-gap warning remains separate.
 - Remaining limitation: Local history may be incomplete or contain gaps, and a stale/fresh status does not prove complete candle coverage. Authenticated owner smoke tests still require the existing owner browser session.
 - Next step: Commit and push the historical kline freshness change, verify Render deployment, then repeat public health/auth checks.
+
+### 2026-12-10 08:25 BST — Historical kline freshness deployment confirmed live
+- Commit: `802a739` (`Expose historical kline freshness`), pushed to `main`.
+- Deployment: Render service shows `802a739` as `Live`.
+- Tests: Targeted historical/kline/source tests passed `13`; full suite passed `622`; Python compilation and `git diff --check` passed. Production `/health` and `/login` returned `200`; unauthenticated `/dashboard` redirected to `/login?next=/dashboard`; protected `/api/v1/research/run-all` returned `401`.
+- Evidence checked: Stored Spot, USDⓈ-M, and COIN-M kline history now reports freshness from persisted Binance `close_time_ms`. Local collection time remains separate.
+- Remaining limitation: Local history may be incomplete or contain gaps. Authenticated owner Spot/Futures smoke tests still require the existing owner browser session, and the existing password was not requested or changed.
+- Next step: Continue only with another explicit provider-timestamp freshness gap, or run authenticated Spot/Futures smoke tests when the owner session is available.

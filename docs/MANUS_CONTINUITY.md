@@ -408,3 +408,11 @@ When making a later update, add a dated entry below rather than deleting histori
 - Evidence checked: GitHub `main` contains `2263b8d` and Render shows the same commit Live. The stored order-book freshness implementation remains included through parent commit `3086a69`.
 - Remaining limitation: Authenticated owner Spot/Futures smoke tests remain unavailable without the existing owner browser session. No password was requested or changed.
 - Next step: Stop this audit checkpoint and continue only for another explicit provider-timestamp freshness gap or an available authenticated owner session.
+
+### 2026-12-10 08:36 BST — Market-data quality order-book timestamp fallback aligned
+- Commit: Pending; the quality-audit consistency fix is prepared for the next commit.
+- Deployment: Not deployed yet.
+- Tests: Targeted market-quality/order-book/source-freshness tests passed `22`; full suite passed `623`; Python compilation and `git diff --check` passed.
+- Evidence checked: The local Market Data Quality audit now selects `COALESCE(event_time_ms, transaction_time_ms)` for stored order-book samples, matching the history API's provider-timestamp fallback. The response labels the timestamp source as `event_time_ms_or_transaction_time_ms`.
+- Remaining limitation: This measures the latest persisted provider timestamp but does not reconstruct missing sample intervals or prove gap-free depth-stream continuity. Authenticated owner Spot/Futures smoke tests still require the existing owner browser session.
+- Next step: Commit and push the consistency fix, verify Render deployment, then repeat public health/auth checks.

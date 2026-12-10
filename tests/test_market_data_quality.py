@@ -77,6 +77,30 @@ def test_stream_freshness_does_not_claim_gap_free_continuity(tmp_path):
     assert source["freshness"] == "FRESH"
     assert source["continuity"] == "NOT_MEASURABLE"
 
+
+def test_order_book_freshness_falls_back_to_transaction_timestamp(tmp_path):
+    from app.services.order_book_stream import OrderBookHistoryStore
+    db = str(tmp_path / "book.sqlite3")
+    store = OrderBookHistoryStore(db)
+    store.insert({
+        "market": "SPOT", "symbol": "BTCUSDT", "event_time_ms": None,
+        "transaction_time_ms": 1_700_000_000_000, "update_id": 10,
+        "sampled_at": "2023-11-14T22:13:20+00:00", "best_bid": 100.0,
+        "best_ask": 101.0, "mid_price": 100.5, "spread_bps": 99.5,
+        "bid_notional": 1000.0, "ask_notional": 1010.0,
+        "depth_imbalance": -0.004975, "bids": [[100.0, 10.0]],
+        "asks": [[101.0, 10.0]],
+    })
+    result = engine(tmp_path).inspect(
+        "SPOT", "BTCUSDT", "1h", lookback_hours=1,
+        now_ms=1_700_000_001_000,
+    )
+    source = result["sources"]["order_book_samples"]
+    assert source["freshness"] == "FRESH"
+    assert source["latest_event_time_ms"] == 1_700_000_000_000
+    assert source["latest_timestamp_source"] == "event_time_ms_or_transaction_time_ms"
+
+
 def test_database_schema_error_is_unknown_not_no_data(tmp_path):
     broken_db = tmp_path / "broken.sqlite3"
     broken_db.write_text("not a sqlite database")

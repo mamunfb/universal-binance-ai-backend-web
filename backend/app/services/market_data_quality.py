@@ -143,8 +143,8 @@ class MarketDataQualityEngine:
              "SELECT COUNT(*), MAX(trade_time_ms) FROM aggregate_trades WHERE market=? AND symbol=?",
              (market, symbol), 10 * 60_000, "Event gaps cannot be proven from stored rows alone; no exchange sequence/heartbeat completeness is retained."),
             ("order_book_samples", self.order_book_db,
-             "SELECT COUNT(*), MAX(event_time_ms) FROM order_book_samples WHERE market=? AND symbol=?",
-             (market, symbol), 10 * 60_000, "Sample freshness is measurable, but missing sample intervals and full depth-stream continuity are not reconstructed here."),
+             "SELECT COUNT(*), MAX(COALESCE(event_time_ms, transaction_time_ms)) FROM order_book_samples WHERE market=? AND symbol=?",
+             (market, symbol), 10 * 60_000, "Sample freshness uses event time with transaction-time fallback; missing sample intervals and full depth-stream continuity are not reconstructed here."),
         ]
         for name, db_path, sql, params, stale_after, note in queries:
             count, latest = self._query(db_path, sql, params)
@@ -156,6 +156,10 @@ class MarketDataQualityEngine:
                 "freshness": freshness,
                 "record_count": count,
                 "latest_event_time_ms": latest,
+                "latest_timestamp_source": (
+                    "event_time_ms_or_transaction_time_ms"
+                    if name == "order_book_samples" and latest is not None else None
+                ),
                 "age_ms": now - latest if latest is not None and latest <= now else None,
                 "future_skew_ms": latest - now if latest is not None and latest > now else 0 if latest is not None else None,
                 "stale_after_ms": stale_after,

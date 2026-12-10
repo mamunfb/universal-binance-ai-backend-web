@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 import math
 from typing import Any
 from app.providers.evm_rpc import EVMRPCProvider, TRANSFER_TOPIC
+from app.services.onchain_freshness import assess_block_timestamp
 
 
 def _validate_evm_address(address: str) -> None:
@@ -150,6 +151,7 @@ async def get_evm_wallet_snapshot(provider: EVMRPCProvider, addresses: list[str]
     except Exception:
         block_timestamp = None
         timestamp_status = "UNAVAILABLE"
+    block_freshness = assess_block_timestamp(block_timestamp)
     balances = []
     for address in addresses:
         try:
@@ -178,10 +180,9 @@ async def get_evm_wallet_snapshot(provider: EVMRPCProvider, addresses: list[str]
             datetime.fromtimestamp(block_timestamp, timezone.utc).isoformat()
             if block_timestamp is not None else None
         ),
-        "snapshot_age_seconds": (
-            max(0, int(datetime.now(timezone.utc).timestamp()) - block_timestamp)
-            if block_timestamp is not None else None
-        ),
+        "snapshot_age_seconds": block_freshness["age_seconds"],
+        "snapshot_future_skew_seconds": block_freshness["future_skew_seconds"],
+        "snapshot_freshness": block_freshness["status"],
         "wallet_count": len(addresses), "wallets": balances,
         "warning": "Native balances are snapshots; they do not identify owners or smart-money wallets.",
     }
@@ -246,6 +247,7 @@ async def get_erc20_token_snapshot(provider: EVMRPCProvider, contract: str,
     except Exception:
         block_timestamp = None
         timestamp_status = "UNAVAILABLE"
+    block_freshness = assess_block_timestamp(block_timestamp)
     block_tag = hex(block)
     total_raw = _decode_abi_uint(await provider.eth_call(contract, "0x18160ddd", block_tag))
     decimals = _decode_abi_uint(await provider.eth_call(contract, "0x313ce567", block_tag))
@@ -286,10 +288,9 @@ async def get_erc20_token_snapshot(provider: EVMRPCProvider, contract: str,
             datetime.fromtimestamp(block_timestamp, timezone.utc).isoformat()
             if block_timestamp is not None else None
         ),
-        "snapshot_age_seconds": (
-            max(0, int(datetime.now(timezone.utc).timestamp()) - block_timestamp)
-            if block_timestamp is not None else None
-        ),
+        "snapshot_age_seconds": block_freshness["age_seconds"],
+        "snapshot_future_skew_seconds": block_freshness["future_skew_seconds"],
+        "snapshot_freshness": block_freshness["status"],
         "token": {"name": name, "symbol": symbol, "decimals": decimals,
                   "total_supply_raw": str(total_raw), "total_supply_tokens": total_raw / scale},
         "tracked_address_count": len(watch_addresses),

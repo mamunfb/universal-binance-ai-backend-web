@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from app.providers.evm_rpc import EVMRPCProvider
+from app.services.onchain_freshness import assess_block_timestamp
 
 
 def parse_chain_rpc_configs(raw: str) -> list[dict[str, Any]]:
@@ -65,6 +66,7 @@ async def cross_chain_native_wallet_snapshot(configs: list[dict[str, Any]],
             except Exception:
                 block_timestamp = None
                 timestamp_status = "UNAVAILABLE"
+            block_freshness = assess_block_timestamp(block_timestamp)
             snapshot = await asyncio.gather(
                 *(provider.native_balance(address, hex(block)) for address in normalized),
                 return_exceptions=True,
@@ -89,10 +91,9 @@ async def cross_chain_native_wallet_snapshot(configs: list[dict[str, Any]],
                     datetime.fromtimestamp(block_timestamp, timezone.utc).isoformat()
                     if block_timestamp is not None else None
                 ),
-                "snapshot_age_seconds": (
-                    max(0, int(datetime.now(timezone.utc).timestamp()) - block_timestamp)
-                    if block_timestamp is not None else None
-                ),
+                "snapshot_age_seconds": block_freshness["age_seconds"],
+                "snapshot_future_skew_seconds": block_freshness["future_skew_seconds"],
+                "snapshot_freshness": block_freshness["status"],
                 "wallets": wallets,
             }
         except Exception as exc:

@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from app.providers.evm_rpc import EVMRPCProvider
+from app.services.onchain_freshness import assess_block_timestamp
 
 _ASSET_ID = re.compile(r"^[a-z0-9][a-z0-9._-]{0,63}$")
 
@@ -106,6 +107,7 @@ async def _token_on_chain(config: dict[str, Any], addresses: list[str],
         # Preserve usable block-pinned balances when an RPC omits block metadata.
         block_timestamp = None
         timestamp_status = "UNAVAILABLE"
+    block_freshness = assess_block_timestamp(block_timestamp)
     tag = hex(block)
     contract = config["contract_address"]
     total_supply, decimals, symbol, name = await asyncio.gather(
@@ -144,10 +146,9 @@ async def _token_on_chain(config: dict[str, Any], addresses: list[str],
             datetime.fromtimestamp(block_timestamp, timezone.utc).isoformat()
             if block_timestamp is not None else None
         ),
-        "snapshot_age_seconds": (
-            max(0, int(datetime.now(timezone.utc).timestamp()) - block_timestamp)
-            if block_timestamp is not None else None
-        ),
+        "snapshot_age_seconds": block_freshness["age_seconds"],
+        "snapshot_future_skew_seconds": block_freshness["future_skew_seconds"],
+        "snapshot_freshness": block_freshness["status"],
         "token": {"name": _text(name), "symbol": _text(symbol), "decimals": decimals_value,
                   "total_supply_raw": str(supply_raw),
                   "total_supply_tokens": supply_raw / (10 ** decimals_value)},

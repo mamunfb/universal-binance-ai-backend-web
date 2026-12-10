@@ -1646,6 +1646,8 @@ async def cross_chain_token_intelligence(
                     "snapshot_block_number": chain_snapshot.get("snapshot_block_number", chain_snapshot.get("snapshot_block")),
                     "snapshot_block_timestamp": chain_snapshot.get("snapshot_block_timestamp"),
                     "snapshot_timestamp_status": chain_snapshot.get("snapshot_timestamp_status", "UNAVAILABLE"),
+                    "snapshot_freshness": chain_snapshot.get("snapshot_freshness", "UNKNOWN"),
+                    "snapshot_future_skew_seconds": chain_snapshot.get("snapshot_future_skew_seconds"),
                     "snapshot_block_time": (
                         datetime.fromtimestamp(
                             chain_snapshot["snapshot_block_timestamp"], timezone.utc
@@ -1687,9 +1689,13 @@ async def cross_chain_token_intelligence(
                     "snapshot_block_number", concentration.get("snapshot_block")
                 ),
                 "balance_snapshot_block_timestamp": concentration.get("snapshot_block_timestamp"),
-                "balance_snapshot_timestamp_status": concentration.get(
-                    "snapshot_timestamp_status", "UNAVAILABLE"
-                ),
+                    "balance_snapshot_timestamp_status": concentration.get(
+                        "snapshot_timestamp_status", "UNAVAILABLE"
+                    ),
+                    "balance_snapshot_freshness": concentration.get("snapshot_freshness", "UNKNOWN"),
+                    "balance_snapshot_future_skew_seconds": concentration.get(
+                        "snapshot_future_skew_seconds"
+                    ),
                 "balance_snapshot_block_time": concentration.get("snapshot_block_time"),
                 "balance_snapshot_age_seconds": concentration.get("snapshot_age_seconds"),
                 "balance_snapshot_status": concentration_status,
@@ -1798,8 +1804,10 @@ async def cross_chain_token_intelligence(
                     "snapshot_block_number": item["data_quality"]["balance_snapshot_block_number"],
                     "snapshot_block_timestamp": item["data_quality"]["balance_snapshot_block_timestamp"],
                     "timestamp_status": item["data_quality"]["balance_snapshot_timestamp_status"],
+                    "freshness": item["data_quality"]["balance_snapshot_freshness"],
                     "snapshot_block_time": item["data_quality"]["balance_snapshot_block_time"],
                     "snapshot_age_seconds": item["data_quality"]["balance_snapshot_age_seconds"],
+                    "snapshot_future_skew_seconds": item["data_quality"]["balance_snapshot_future_skew_seconds"],
                 }
                 for item in chains
             ],

@@ -296,3 +296,11 @@ When making a later update, add a dated entry below rather than deleting histori
 - Evidence checked: Premium-index freshness is measured from Binance provider `time`/`timestamp`. Funding-info returns `UNKNOWN` when parameter-adjustment records contain no provider timestamp. No retrieval time was used as source freshness.
 - Remaining limitation: Authenticated owner cookie is not available in this sandbox browser session, so authenticated Spot/Futures run-all and direct premium-index response checks were not run. Existing password was not requested or changed.
 - Next step: Continue with the next evidence-backed endpoint audit only if a provider timestamp exists; otherwise preserve `UNKNOWN`. Run authenticated Spot/Futures smoke tests when the existing owner browser session is available.
+
+### 2026-12-10 08:12 BST — Persisted funding history freshness added
+- Commit: Pending; the funding history freshness change is prepared for the next commit.
+- Deployment: Not deployed yet.
+- Tests: Targeted funding/derivatives/freshness tests passed `26`; full suite passed `619`; Python compilation and `git diff --check` passed.
+- Evidence checked: `GET /api/v1/history/funding-rates/USD_M/{symbol}` now reports `source_freshness` from persisted Binance `funding_time_ms` values. The freshness threshold is three eight-hour funding intervals. Retrieval time is not used.
+- Remaining limitation: This route exposes locally stored USDⓈ-M history only. It is not a complete exchange archive, and COIN-M funding history is not exposed by this route. Authenticated owner smoke tests still require the existing owner browser session.
+- Next step: Commit and push the change, verify Render deployment, then repeat production health/auth checks.

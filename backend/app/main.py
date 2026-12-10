@@ -3564,9 +3564,16 @@ async def get_historical_funding_rates(
     limit: int = Query(default=1000, ge=1, le=5000),
 ) -> dict:
     try:
-        return await asyncio.to_thread(
+        history = await asyncio.to_thread(
             funding_rate_store.history, "USD_M", symbol, start_time_ms, end_time_ms, limit
         )
+        history["source_freshness"] = assess_timestamp_freshness(
+            history.get("events", []),
+            timestamp_keys=("funding_time_ms",),
+            stale_after_ms=3 * 8 * 60 * 60_000,
+            timestamp_label="persisted Binance funding event timestamp",
+        )
+        return history
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 

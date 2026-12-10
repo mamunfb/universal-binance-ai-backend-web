@@ -42,6 +42,8 @@ def test_phase_one_spot_reports_incomplete_metrics_without_candidates(monkeypatc
     assert payload["candidate_selection_allowed"] is False
     assert payload["coverage_accounting"]["spot"]["unique_assets"] == 2
     assert payload["missing_metrics"] == ["market_cap", "order_book_depth"]
+    assert payload["freshness"] == "UNKNOWN"
+    assert "retrieval time only" in payload["freshness_note"]
 
 
 def test_phase_one_preserves_optional_quote_asset_filter(monkeypatch):
@@ -117,6 +119,7 @@ def test_phase_one_futures_runs_both_contract_families(monkeypatch):
     assert set(payload["coverage_accounting"]) == {"usdm", "coinm"}
     assert payload["phase_status"] == "COMPLETED"
     assert payload["trading_enabled"] is False
+    assert payload["freshness"] == "UNKNOWN"
 
 
 def test_phase_one_is_blocked_when_all_upstream_market_sources_are_unavailable(monkeypatch):

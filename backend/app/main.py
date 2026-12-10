@@ -2244,6 +2244,8 @@ async def research_phase_one(
         "mode": mode,
         "quote_asset_filter": quote_asset.strip().upper() if quote_asset else None,
         "generated_at_utc": generated_at,
+        "freshness": "UNKNOWN",
+        "freshness_note": "Exchange response age is not measured by this scanner; generated_at_utc is retrieval time only.",
         "source_urls": [
             "https://api.binance.com/api/v3/exchangeInfo" if mode == "spot" else "https://fapi.binance.com/fapi/v1/exchangeInfo",
             "https://dapi.binance.com/dapi/v1/exchangeInfo" if mode == "futures" else "https://api.binance.com/api/v3/ticker/24hr",
@@ -2506,6 +2508,8 @@ async def all_futures_market_scan(
         "unique_underlying_count": len(unique_coins),
         "unique_underlyings": unique_coins,
         "markets": {"USD_M": usdm, "COIN_M": coinm},
+        "freshness": "UNKNOWN",
+        "freshness_note": "Exchange response age is not measured by this combined scanner; generated_at is retrieval time only.",
         "coverage_warning": (
             "Coverage is combined across both contract families. Contracts remain separately identified; "
             "this endpoint does not choose a primary contract because comparable order-book spread, depth, "

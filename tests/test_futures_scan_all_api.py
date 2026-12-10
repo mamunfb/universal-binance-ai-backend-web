@@ -44,4 +44,5 @@ def test_all_futures_scan_combines_usdm_coinm_and_consolidates_underlyings(monke
     assert payload["unique_underlying_count"] == 2
     btc = next(item for item in payload["unique_underlyings"] if item["base_asset"] == "BTC")
     assert {item["market"] for item in btc["contracts"]} == {"USD_M", "COIN_M"}
+    assert payload["freshness"] == "UNKNOWN"
     assert "does not choose a primary contract" in payload["coverage_warning"]

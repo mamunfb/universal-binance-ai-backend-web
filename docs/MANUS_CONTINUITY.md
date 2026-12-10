@@ -152,3 +152,11 @@ When making a later update, add a dated entry below rather than deleting histori
 - Evidence checked: The live run remains `STOPPED` at Phase 1 with `BLOCKED`; no candidate selection or final ranking is enabled.
 - Remaining limitation: Owner login remains unconfigured until Render receives `OWNER_PASSWORD_HASH` and `SESSION_SECRET`; no secret is stored in GitHub.
 - Next step: Audit dashboard/export response contracts and preserve the same run metadata and evidence fields there.
+
+### 2026-12-10 06:44 BST — Dashboard evidence metadata displayed
+- Commit: `ec44437` (`Show research evidence metadata in dashboard`), pushed to `main`.
+- Deployment: Render auto-deployment after this push needs a fresh dashboard smoke check.
+- Tests: Dashboard/auth/run-all targeted tests passed `39 passed`; full suite passed `607 passed, 1 warning`.
+- Evidence checked: The research run panel now displays the non-secret run ID, UTC/BST timestamps, requested timezone, phase source URLs, and phase missing-data fields. All remote values continue through the existing HTML escaping path.
+- Remaining limitation: There is no backend persisted full-run export endpoint yet; the dashboard's existing public snapshot CSV/JSON export remains separate and clearly labeled as CoinGecko/global context.
+- Next step: Verify the new dashboard markup live, then decide whether a read-only run JSON export should be added without inventing persistence or replay semantics.

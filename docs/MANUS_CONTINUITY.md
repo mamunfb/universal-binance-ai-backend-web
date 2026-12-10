@@ -496,3 +496,11 @@ When making a later update, add a dated entry below rather than deleting histori
 - Evidence checked: `GET /api/v1/analysis/derivatives/signal-performance/{symbol}` now exposes `signal_source_freshness` from persisted signal snapshots' `end_time_ms`, which is derived from the provider open-interest timestamp used by the signal input. The response explicitly states that historical outcome candle close timestamps are not used as current signal freshness.
 - Remaining limitation: Performance results remain an observational forward-outcome study over local USDⓈ-M signal and candle stores. Missing or selectively collected history can reduce coverage. Authenticated owner Spot/Futures smoke tests still require the existing owner browser session.
 - Next step: Commit and push this change, verify Render reaches `Live`, then repeat public health/auth boundary checks. Continue only for another explicit provider-timestamp gap or an available authenticated owner session.
+
+### 2026-12-10 08:54 BST — Signal-performance freshness deployment confirmed Live
+- Commit: `cf8c8a8` (`Expose signal performance source freshness`) is pushed to `main`.
+- Deployment: Render service `universal-binance-ai-backend-web-1` shows `cf8c8a8` as `Live`.
+- Tests: Targeted signal-performance/derivatives/source-freshness tests passed `9`; full suite passed `624`; Python compilation and `git diff --check` passed. Production `/health` and `/login` returned `200`; unauthenticated `/dashboard` redirected with `303` to `/login?next=/dashboard`; protected run-all and signal-performance routes returned `401`.
+- Evidence checked: Signal-performance now separates provider-derived signal input freshness from historical validation outcomes. Render deploys page reports `cf8c8a8` as the last successfully deployed commit.
+- Remaining limitation: Authenticated owner Spot/Futures smoke tests require the existing owner browser session. The existing password was not requested or changed. Local signal and candle coverage can remain incomplete.
+- Next step: Stop this signal-performance checkpoint and continue only for another explicit provider-timestamp gap or when the authenticated owner session is available.

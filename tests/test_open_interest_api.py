@@ -35,6 +35,8 @@ def test_collect_and_read_open_interest_history(monkeypatch, tmp_path):
     )
     assert history.status_code == 200
     assert history.json()["records"][0]["sum_open_interest_value"] == 4567890.12
+    assert history.json()["source_freshness"]["status"] == "STALE"
+    assert history.json()["source_freshness"]["latest_source_timestamp_ms"] == 1700000000000
 
 
 def test_open_interest_collection_validates_range_and_sanitizes_failure(monkeypatch):

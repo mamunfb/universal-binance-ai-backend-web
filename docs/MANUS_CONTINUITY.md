@@ -368,3 +368,11 @@ When making a later update, add a dated entry below rather than deleting histori
 - Evidence checked: Stored Spot, USDⓈ-M, and COIN-M kline history now reports freshness from persisted Binance `close_time_ms`. Local collection time remains separate.
 - Remaining limitation: Local history may be incomplete or contain gaps. Authenticated owner Spot/Futures smoke tests still require the existing owner browser session, and the existing password was not requested or changed.
 - Next step: Continue only with another explicit provider-timestamp freshness gap, or run authenticated Spot/Futures smoke tests when the owner session is available.
+
+### 2026-12-10 08:26 BST — Stored open-interest freshness added
+- Commit: Pending; stored USDⓈ-M open-interest freshness change is prepared for the next commit.
+- Deployment: Not deployed yet.
+- Tests: Targeted open-interest/freshness tests passed `22`; full suite passed `622`; Python compilation and `git diff --check` passed.
+- Evidence checked: `GET /api/v1/history/open-interest/USD_M/{symbol}` now measures freshness from persisted provider `timestamp_ms`. The stale threshold is three times the requested period. Local `collected_at` is not used.
+- Remaining limitation: The stored route supports USDⓈ-M only and does not prove complete historical coverage; observed gaps remain separately reported. Authenticated owner smoke tests still require the existing owner browser session.
+- Next step: Commit and push the change, verify Render deployment, then repeat public health/auth checks.

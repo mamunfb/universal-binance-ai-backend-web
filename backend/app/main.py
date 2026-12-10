@@ -3802,10 +3802,22 @@ async def get_historical_open_interest(
     limit: int = Query(default=500, ge=1, le=5000),
 ) -> dict:
     try:
-        return await asyncio.to_thread(
+        history = await asyncio.to_thread(
             open_interest_store.history, "USD_M", symbol, period,
             start_time_ms, end_time_ms, limit,
         )
+        period_ms = {
+            "5m": 300_000, "15m": 900_000, "30m": 1_800_000,
+            "1h": 3_600_000, "2h": 7_200_000, "4h": 14_400_000,
+            "6h": 21_600_000, "12h": 43_200_000, "1d": 86_400_000,
+        }[period]
+        history["source_freshness"] = assess_timestamp_freshness(
+            history.get("records", []),
+            timestamp_keys=("timestamp_ms",),
+            stale_after_ms=3 * period_ms,
+            timestamp_label="persisted Binance open-interest timestamp",
+        )
+        return history
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 

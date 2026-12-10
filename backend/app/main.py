@@ -67,6 +67,7 @@ from app.services.advanced_derivatives_analysis import AdvancedDerivativesAnalys
 from app.services.multi_timeframe_derivatives import MultiTimeframeDerivativesAnalysis
 from app.services.historical_coverage import HistoricalCoverageEngine
 from app.services.market_data_quality import MarketDataQualityEngine
+from app.services.source_freshness import assess_timestamp_freshness
 from app.services.historical_collector import HistoricalKlineCollector
 from app.services.phase1_enrichment_store import PhaseOneEnrichmentStore
 from app.services.wallet_attribution import load_wallet_registry, annotate_wallet_addresses
@@ -2650,6 +2651,14 @@ async def futures_open_interest_history(
         "period": period, "returned_count": len(data),
         "source": f"Binance {market} public REST openInterestHist",
         "generated_at": datetime.now(timezone.utc).isoformat(), "data": data,
+        "source_freshness": assess_timestamp_freshness(
+            data, timestamp_keys=("timestamp",),
+            stale_after_ms=3 * {
+                "5m": 300_000, "15m": 900_000, "30m": 1_800_000,
+                "1h": 3_600_000, "2h": 7_200_000, "4h": 14_400_000,
+                "6h": 21_600_000, "12h": 43_200_000, "1d": 86_400_000,
+            }[period], timestamp_label="open-interest history timestamp",
+        ),
     }
 
 

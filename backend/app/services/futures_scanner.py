@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from app.providers.binance_futures import BinanceFuturesProvider
+from app.services.source_freshness import assess_exchange_event_freshness
 
 
 def _number(value: Any) -> float | None:
@@ -209,6 +210,7 @@ async def scan_futures_markets(
         "matched_symbols": len(results), "failed_symbols": failed,
         "excluded_contract_counts": excluded, "min_quote_volume": minimum_volume,
         "newly_listed_contracts_30d": newly_listed_contracts,
+        "source_freshness": assess_exchange_event_freshness(tickers),
         "risk_tag_coverage": "UNAVAILABLE_FROM_THIS_EXCHANGE_INFO_SCAN",
         "unique_underlying_count": len(unique), "unique_underlyings": unique,
         "results": results,

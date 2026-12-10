@@ -2230,6 +2230,7 @@ async def research_phase_one(
             "failure_reason_counts": item.get("failure_reason_counts", {}),
             "failed_symbol_examples": item.get("failed_symbol_examples", [])[:10],
             "unique_assets": item.get("unique_coin_count", item.get("unique_underlying_count", 0)),
+            "source_freshness": item.get("source_freshness"),
             "stage1_missing_metrics": item.get("stage1_missing_metrics", []),
             "error_code": item.get("error_code"),
             "error": item.get("error"),
@@ -2237,6 +2238,15 @@ async def research_phase_one(
         for name, item in scans.items()
     }
     missing = sorted({metric for item in scan_values for metric in item.get("stage1_missing_metrics", [])})
+    source_freshness_statuses = [
+        (item.get("source_freshness") or {}).get("status") for item in scan_values
+    ]
+    freshness = (
+        "STALE" if "STALE" in source_freshness_statuses else
+        "FUTURE_TIMESTAMP" if "FUTURE_TIMESTAMP" in source_freshness_statuses else
+        "FRESH" if source_freshness_statuses and all(value == "FRESH" for value in source_freshness_statuses)
+        else "UNKNOWN"
+    )
     return {
         "phase_number": 1,
         "phase_name": PHASE_NAMES[0],
@@ -2244,8 +2254,8 @@ async def research_phase_one(
         "mode": mode,
         "quote_asset_filter": quote_asset.strip().upper() if quote_asset else None,
         "generated_at_utc": generated_at,
-        "freshness": "UNKNOWN",
-        "freshness_note": "Exchange response age is not measured by this scanner; generated_at_utc is retrieval time only.",
+        "freshness": freshness,
+        "freshness_note": "Status uses exchange-provided event or close timestamps when returned; generated_at_utc is retrieval time only.",
         "source_urls": [
             "https://api.binance.com/api/v3/exchangeInfo" if mode == "spot" else "https://fapi.binance.com/fapi/v1/exchangeInfo",
             "https://dapi.binance.com/dapi/v1/exchangeInfo" if mode == "futures" else "https://api.binance.com/api/v3/ticker/24hr",
@@ -2510,6 +2520,10 @@ async def all_futures_market_scan(
         "markets": {"USD_M": usdm, "COIN_M": coinm},
         "freshness": "UNKNOWN",
         "freshness_note": "Exchange response age is not measured by this combined scanner; generated_at is retrieval time only.",
+        "source_freshness_by_market": {
+            "USD_M": usdm.get("source_freshness"),
+            "COIN_M": coinm.get("source_freshness"),
+        },
         "coverage_warning": (
             "Coverage is combined across both contract families. Contracts remain separately identified; "
             "this endpoint does not choose a primary contract because comparable order-book spread, depth, "

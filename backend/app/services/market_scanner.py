@@ -2,6 +2,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from app.providers.binance_spot import BinanceSpotProvider
+from app.services.source_freshness import assess_exchange_event_freshness
 
 _STABLECOIN_ASSETS = {"USDT", "USDC", "FDUSD", "TUSD", "USDP", "DAI", "BUSD", "USTC", "USDE"}
 _FIAT_ASSETS = {"USD", "EUR", "GBP", "AUD", "BRL", "TRY", "RUB", "UAH", "BIDR", "IDRT", "NGN", "ZAR", "PLN", "RON", "ARS", "JPY", "MXN", "VND", "CZK"}
@@ -191,6 +192,7 @@ async def scan_spot_markets(
         "failed_symbol_examples": failed_symbol_examples,
         "min_quote_volume": minimum_volume, "unique_coin_count": len(unique_coins),
         "unique_coins": unique_coins, "results": results,
+        "source_freshness": assess_exchange_event_freshness(tickers),
         "newly_listed_pairs_30d": newly_listed_pairs,
         "risk_tag_coverage": "UNAVAILABLE_FROM_THIS_EXCHANGE_INFO_SCAN",
         "stage1_metrics": {

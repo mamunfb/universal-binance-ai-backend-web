@@ -2604,6 +2604,12 @@ async def futures_premium_index(
         "status": "COMPLETED", "market": market, "symbol": symbol.upper(),
         "source": f"Binance {market} public REST premiumIndex",
         "generated_at": datetime.now(timezone.utc).isoformat(), "data": data,
+        "source_freshness": assess_timestamp_freshness(
+            [data] if isinstance(data, dict) else data,
+            timestamp_keys=("time", "timestamp"),
+            stale_after_ms=5 * 60_000,
+            timestamp_label="premium-index provider timestamp",
+        ),
     }
 
 
@@ -2680,6 +2686,12 @@ async def futures_funding_info(market: Literal["USD_M", "COIN_M"]) -> dict:
         "source": f"Binance {market} public REST fundingInfo",
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "returned_count": len(data), "symbols_with_funding_adjustments": data,
+        "source_freshness": assess_timestamp_freshness(
+            data,
+            timestamp_keys=("time", "timestamp"),
+            stale_after_ms=5 * 60_000,
+            timestamp_label="funding-info provider timestamp",
+        ),
         "note": "This endpoint reports symbols with funding parameter adjustments; absence from the response does not by itself prove a non-standard interval.",
     }
 

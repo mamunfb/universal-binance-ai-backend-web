@@ -280,3 +280,11 @@ When making a later update, add a dated entry below rather than deleting histori
 - Evidence checked: Direct `/api/v1/markets/futures/{market}/open-interest/{symbol}` now measures `source_freshness` from Binance `time` or `timestamp` for USDⓈ-M and COIN-M. Retrieval time remains separate.
 - Remaining limitation: The endpoint reports `UNKNOWN` when Binance omits a timestamp. A five-minute operational threshold does not prove stream continuity or historical completeness.
 - Next step: Verify Render deploy `bf1787e` and public health/auth boundary, then continue with source-specific audit only where a provider timestamp exists.
+
+### 2026-12-10 08:09 BST — Futures premium-index freshness audit
+- Commit: Pending; premium-index and funding-info freshness change is prepared for the next commit.
+- Deployment: Not deployed yet.
+- Tests: Targeted futures/source/provider tests passed `30`; full suite passed `619`; Python compilation, dashboard JavaScript syntax, and `git diff --check` passed.
+- Evidence checked: Direct USDⓈ-M/COIN-M premium-index responses now measure `source_freshness` from provider `time`/`timestamp`. Funding-info exposes `UNKNOWN` when its parameter-adjustment records have no provider timestamp. Retrieval time remains separate.
+- Remaining limitation: Funding-info is not a funding-event history endpoint. Authenticated owner Spot/Futures smoke tests still require the existing owner browser session.
+- Next step: Commit and push this freshness audit, verify Render deployment, then smoke-test the public health/auth boundary and direct Futures endpoint where runtime connectivity permits.

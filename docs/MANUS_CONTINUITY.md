@@ -248,3 +248,11 @@ When making a later update, add a dated entry below rather than deleting histori
 - Evidence checked: News Phase 2 and Phase 3 now expose `source_freshness` with latest valid publication time, age, stale threshold, and `FRESH`/`STALE`/`UNKNOWN` status. Missing or invalid publication time remains `UNKNOWN`.
 - Remaining limitation: RSS/Atom coverage is not complete global news coverage, and publication freshness does not verify factual accuracy. Authenticated owner smoke tests still require the existing browser session.
 - Next step: Verify Render deployment and live boundary, then audit on-chain block-time and derivatives-history freshness fields.
+
+### 2026-12-10 07:52 BST — Derivatives history freshness exposed
+- Commit: `8379e01` (`Expose derivatives history freshness`), pushed to `main`.
+- Deployment: GitHub push triggered Render auto-deployment; production must be rechecked on `8379e01` before claiming the new derivatives fields are live.
+- Tests: Targeted freshness/derivatives tests passed `12`; full suite passed `613`; Python compilation, dashboard JavaScript syntax, and `git diff --check` passed.
+- Evidence checked: USDⓈ-M derivatives intelligence now reports section-level `source_freshness` and top-level `freshness_by_section` from provider `fundingTime`, open-interest `time`/`timestamp`, ratio `timestamp`, and order-book event/transaction timestamps. Retrieval time remains separate from source freshness.
+- Remaining limitation: Freshness is `UNKNOWN` when Binance omits a provider timestamp; thresholds are operational checks and do not prove complete historical coverage. COIN-M derivatives intelligence remains separately limited to its existing scan/coverage contract.
+- Next step: Verify Render deploy `8379e01`, rerun public health/auth boundary checks, then continue only if an authenticated owner browser session is available; do not request or change the existing password.

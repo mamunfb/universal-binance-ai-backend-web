@@ -272,3 +272,11 @@ When making a later update, add a dated entry below rather than deleting histori
 - Evidence checked: Direct `/api/v1/markets/futures/{market}/open-interest-history/{symbol}` now reports `source_freshness` from returned `timestamp` values for both USDⓈ-M and COIN-M. The threshold is three requested periods, and missing timestamps remain `UNKNOWN`.
 - Remaining limitation: History freshness measures the latest returned provider timestamp; it does not prove gap-free historical coverage. Funding-info is a parameter-adjustment endpoint and does not establish funding-event freshness.
 - Next step: Verify Render deploy `ad8906a`, rerun `/health`, `/login`, unauthenticated `/dashboard`, and protected run-all checks. Authenticated Spot/Futures smoke tests still require the existing owner browser session.
+
+### 2026-12-10 08:06 BST — Direct Futures open-interest snapshot freshness exposed
+- Commit: `bf1787e` (`Expose futures snapshot freshness`), pushed to `main`.
+- Deployment: Render auto-deployment triggered; verify the code build before treating the direct snapshot field as live.
+- Tests: Targeted snapshot/history/freshness/research tests passed `13`; full suite passed `618`; Python compilation and `git diff --check` passed.
+- Evidence checked: Direct `/api/v1/markets/futures/{market}/open-interest/{symbol}` now measures `source_freshness` from Binance `time` or `timestamp` for USDⓈ-M and COIN-M. Retrieval time remains separate.
+- Remaining limitation: The endpoint reports `UNKNOWN` when Binance omits a timestamp. A five-minute operational threshold does not prove stream continuity or historical completeness.
+- Next step: Verify Render deploy `bf1787e` and public health/auth boundary, then continue with source-specific audit only where a provider timestamp exists.

@@ -392,3 +392,11 @@ When making a later update, add a dated entry below rather than deleting histori
 - Evidence checked: `GET /api/v1/history/order-book/{market}/{symbol}` now measures freshness from persisted Binance `event_time_ms`, falling back to `transaction_time_ms`. Local `sampled_at` is not used as source freshness.
 - Remaining limitation: Order-book history is local, sequence-synchronized sampling without historical backfill. Missing event and transaction timestamps remain `UNKNOWN`. Authenticated owner smoke tests still require the existing owner browser session.
 - Next step: Commit and push the order-book freshness change, verify Render deployment, then repeat public health/auth checks.
+
+### 2026-12-10 08:32 BST — Stored order-book freshness deployed and smoke-verified
+- Commit: `3086a69` (`Expose stored order-book freshness`), pushed to `main`.
+- Deployment: Render service `universal-binance-ai-backend-web-1` shows commit `3086a69` as `Live`.
+- Tests: Targeted order-book/open-interest/freshness tests passed `14`; full suite passed `622`; Python compilation and `git diff --check` passed. Production `/health` and `/login` returned `200`; unauthenticated `/dashboard` redirected to `/login?next=/dashboard`; protected `/api/v1/research/run-all` returned `401`.
+- Evidence checked: Stored order-book history freshness is measured from persisted Binance `event_time_ms`, with `transaction_time_ms` fallback. Render dashboard confirms the pushed commit is Live.
+- Remaining limitation: Order-book history is local sequence-synchronized sampling and has no historical backfill. Missing provider event/transaction timestamps remain `UNKNOWN`. Authenticated owner Spot/Futures smoke tests still require the existing owner browser session; the existing password was not requested or changed.
+- Next step: Continue only with another explicit provider-timestamp freshness gap, or run authenticated Spot/Futures smoke tests when the existing owner session is available.

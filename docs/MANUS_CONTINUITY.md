@@ -187,7 +187,7 @@ When making a later update, add a dated entry below rather than deleting histori
 
 ### 2026-12-10 07:09 BST — Ordered 20-phase blocked response completed
 - Commit: `32a8a2c` (`Expose blocked records for unexecuted phases`), pushed to `main`.
-- Deployment: Render auto-deployment is expected from the GitHub push; verify the new commit is live before using the updated phase timeline in production.
+- Deployment: Render auto-deployment completed successfully. The service is live on `7a66146`, which includes the `32a8a2c` phase-contract change.
 - Tests: Targeted research/auth tests passed `20 passed`; the full suite passed `608 passed`. Python compilation and `git diff --check` passed.
 - Evidence checked: A stopped run now keeps `executed_phase_count` equal to the number of phases actually called while returning exactly 20 ordered phase records. Unexecuted phases are explicitly `BLOCKED` with `BLOCKED_BY_PREREQUISITE`, `PREREQUISITE_PHASE_NOT_COMPLETED`, and no fabricated source or market data.
 - Remaining limitation: The first blocked/incomplete prerequisite still stops execution; the added records describe non-execution only. Authenticated live dashboard controls remain unavailable to this sandbox browser session.

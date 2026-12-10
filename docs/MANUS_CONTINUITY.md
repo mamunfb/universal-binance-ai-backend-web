@@ -320,3 +320,11 @@ When making a later update, add a dated entry below rather than deleting histori
 - Evidence checked: Direct Futures kline routes read Binance kline array close time at index `6` and expose `source_freshness`. USDⓈ-M and COIN-M remain separate. Missing or malformed close timestamps produce `UNKNOWN`.
 - Remaining limitation: A three-hour operational threshold describes source age only; it does not prove gap-free candle history. Authenticated owner Spot/Futures smoke tests still require the existing owner browser session.
 - Next step: Commit and push the kline freshness change, verify Render deployment, then repeat production health/auth checks.
+
+### 2026-12-10 08:18 BST — Futures kline freshness smoke checkpoint
+- Commit: `426f80b` (`Expose futures kline freshness`), pushed to `main`.
+- Deployment: Render auto-deployment was triggered. The dashboard detail page was still loading during the final check, so the latest commit's final Render status is pending confirmation; the previous live service remained healthy.
+- Tests: Targeted futures/funding/source/provider tests passed `34`; full suite passed `621`; Python compilation and `git diff --check` passed. Production `/health` and `/login` returned `200`; unauthenticated `/dashboard` redirected to `/login?next=/dashboard`; protected `/api/v1/research/run-all` returned `401`.
+- Evidence checked: USDⓈ-M and COIN-M kline routes expose freshness from Binance close time at array index `6`, with malformed or absent timestamps reported as `UNKNOWN`.
+- Remaining limitation: Production smoke responses cannot confirm kline endpoint fields without an authenticated owner session. Existing password was not requested or changed.
+- Next step: Confirm the Render deployment reaches `Live`, then continue the source-specific freshness audit or run authenticated Spot/Futures smoke tests when the existing owner session is available.

@@ -448,3 +448,11 @@ When making a later update, add a dated entry below rather than deleting histori
 - Evidence checked: `/api/v1/analysis/futures/liquidations/recent` now reports `source_freshness` from persisted Binance `event_time_ms`, falling back to `trade_time_ms`. Retrieval time is not used as source freshness.
 - Remaining limitation: Binance force-order stream provides only limited liquidation snapshots and is not a complete liquidation tape or historical archive. Authenticated owner Spot/Futures smoke tests still require the existing owner browser session.
 - Next step: Commit and push the liquidation freshness change, verify Render deployment, then repeat public health/auth checks.
+
+### 2026-12-10 08:43 BST — Recent liquidation freshness deployed and smoke-verified
+- Commit: `6025e53` (`Expose liquidation event freshness`), pushed to `main`.
+- Deployment: Render service `universal-binance-ai-backend-web-1` shows `6025e53` as `Live`.
+- Tests: Targeted liquidation/derivatives/source-freshness tests passed `13`; full suite passed `624`; Python compilation and `git diff --check` passed. Production `/health` returned `200`, `/login` returned `200`, unauthenticated `/dashboard` returned `303` to `/login?next=/dashboard`, protected `/api/v1/research/run-all` returned `401`, and protected liquidation recent returned `401`.
+- Evidence checked: Recent USDⓈ-M liquidation evidence now reports freshness from persisted Binance `event_time_ms`, with `trade_time_ms` fallback. Render confirms the implementation commit is Live.
+- Remaining limitation: The force-order stream is a limited latest-snapshot feed, not a complete liquidation tape or historical archive. Authenticated owner Spot/Futures smoke tests still require the existing owner browser session; no password was requested or changed.
+- Next step: Continue only with another explicit provider-timestamp freshness gap or an available authenticated owner session.

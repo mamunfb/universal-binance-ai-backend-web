@@ -376,3 +376,11 @@ When making a later update, add a dated entry below rather than deleting histori
 - Evidence checked: `GET /api/v1/history/open-interest/USD_M/{symbol}` now measures freshness from persisted provider `timestamp_ms`. The stale threshold is three times the requested period. Local `collected_at` is not used.
 - Remaining limitation: The stored route supports USDⓈ-M only and does not prove complete historical coverage; observed gaps remain separately reported. Authenticated owner smoke tests still require the existing owner browser session.
 - Next step: Commit and push the change, verify Render deployment, then repeat public health/auth checks.
+
+### 2026-12-10 08:29 BST — Stored open-interest freshness deployment confirmed live
+- Commit: `9c0e7d8` (`Expose stored open interest freshness`), pushed to `main`.
+- Deployment: Render service shows `9c0e7d8` as `Live`.
+- Tests: Targeted open-interest/freshness tests passed `22`; full suite passed `622`; Python compilation and `git diff --check` passed. Final production `/health` and `/login` returned `200`; unauthenticated `/dashboard` redirected to `/login?next=/dashboard`; protected `/api/v1/research/run-all` returned `401`.
+- Evidence checked: Stored USDⓈ-M open-interest history freshness uses persisted provider `timestamp_ms` and requested-period threshold. The live Render deployment list shows the deployment completed.
+- Remaining limitation: Stored open-interest history supports USDⓈ-M only and does not prove complete history. Authenticated owner Spot/Futures smoke tests require the existing owner browser session; existing password was not requested or changed.
+- Next step: Continue only with another explicit provider-timestamp gap, or run authenticated Spot/Futures smoke tests when the owner session is available.

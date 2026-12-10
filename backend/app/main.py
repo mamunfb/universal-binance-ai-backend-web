@@ -1205,6 +1205,7 @@ async def research_run_all(
     cache_token = _research_phase_cache.set({})
     stopped_at_phase: int | None = None
     for number, operation in calls:
+        phase_started_at = datetime.now(timezone.utc).isoformat()
         try:
             result = await operation()
         except Exception as exc:
@@ -1229,7 +1230,7 @@ async def research_run_all(
         phase_results.append({
             "phase_number": number, "phase_name": PHASE_NAMES[number - 1],
             "phase_status": status, "data_readiness": result.get("data_readiness"),
-            "generated_at_utc": result.get("generated_at_utc"),
+            "generated_at_utc": result.get("generated_at_utc") or phase_started_at,
             "source_urls": result.get("source_urls", []),
             "missing_data": result.get("missing_metrics", result.get("missing_data", [])),
             "limitations": result.get("limitations", []),

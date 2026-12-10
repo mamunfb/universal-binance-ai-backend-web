@@ -126,3 +126,12 @@ def test_run_all_exposes_run_identity_timezone_and_phase_evidence(monkeypatch):
     assert phase["generated_at_utc"] == "2026-12-10T00:00:00+00:00"
     assert phase["source_urls"] == ["https://api.binance.com/api/v3/exchangeInfo"]
     assert phase["missing_data"] == ["order_book_depth"]
+
+def test_run_all_records_orchestrator_timestamp_when_phase_omits_one(monkeypatch):
+    async def blocked_phase_one(**kwargs):
+        return {"phase_status": "BLOCKED"}
+
+    monkeypatch.setattr(main, "research_phase_one", blocked_phase_one)
+    payload = client.get("/api/v1/research/run-all?mode=spot").json()
+
+    assert payload["phase_results"][0]["generated_at_utc"].endswith("+00:00")

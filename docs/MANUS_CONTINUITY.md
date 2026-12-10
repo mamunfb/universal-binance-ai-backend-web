@@ -456,3 +456,11 @@ When making a later update, add a dated entry below rather than deleting histori
 - Evidence checked: Recent USDⓈ-M liquidation evidence now reports freshness from persisted Binance `event_time_ms`, with `trade_time_ms` fallback. Render confirms the implementation commit is Live.
 - Remaining limitation: The force-order stream is a limited latest-snapshot feed, not a complete liquidation tape or historical archive. Authenticated owner Spot/Futures smoke tests still require the existing owner browser session; no password was requested or changed.
 - Next step: Continue only with another explicit provider-timestamp freshness gap or an available authenticated owner session.
+
+### 2026-12-10 08:45 BST — Stored derivatives-signal freshness added
+- Commit: Pending; derivatives-signal history freshness change is prepared for the next commit.
+- Deployment: Not deployed yet.
+- Tests: Targeted derivatives-signal/advanced-analysis/source-freshness tests passed `17`; full suite passed `624`; Python compilation and `git diff --check` passed.
+- Evidence checked: `GET /api/v1/history/derivatives-signals/{symbol}` now measures freshness from each persisted snapshot's `end_time_ms`. This field is derived from the latest provider open-interest timestamp used by the analysis window; local `generated_at` is not used as source freshness. The threshold is three requested periods.
+- Remaining limitation: Signal snapshots are locally stored analysis records and do not prove complete USDⓈ-M historical coverage. Authenticated owner Spot/Futures smoke tests still require the existing owner browser session.
+- Next step: Commit and push the derivatives-signal freshness change, verify Render deployment, then repeat public health/auth checks.

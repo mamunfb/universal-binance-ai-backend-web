@@ -41,7 +41,10 @@ def test_derivatives_signal_history_endpoint_uses_store(monkeypatch):
 
     def fake_history(*args):
         calls.append(args)
-        return {"status": "COMPLETED", "symbol": "BTCUSDT"}
+        return {
+            "status": "COMPLETED", "symbol": "BTCUSDT",
+            "snapshots": [{"end_time_ms": 1_999_700_000}],
+        }
 
     monkeypatch.setattr(main.derivatives_signal_store, "history", fake_history)
     response = client.get(
@@ -50,3 +53,5 @@ def test_derivatives_signal_history_endpoint_uses_store(monkeypatch):
     )
     assert response.status_code == 200
     assert calls == [("btcusdt", "1h", 10, 20, 25)]
+    assert response.json()["source_freshness"]["status"] == "STALE"
+    assert response.json()["source_freshness"]["latest_source_timestamp_ms"] == 1_999_700_000

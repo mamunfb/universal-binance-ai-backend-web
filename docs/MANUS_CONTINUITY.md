@@ -512,3 +512,11 @@ When making a later update, add a dated entry below rather than deleting histori
 - Evidence checked: `GET /api/v1/history/market-confluence/{market}/{symbol}/{snapshot_id}/price-path` now reports `outcome_data_freshness` from returned persisted Binance candle `close_time_ms`. The response labels it as outcome-data freshness and keeps it separate from saved confluence signal-source freshness.
 - Remaining limitation: Price paths use local OHLC history only and may be gapped, partial, pending, or unavailable. A stale outcome-data status is expected for older historical paths and does not establish current signal freshness. Authenticated owner Spot/Futures smoke tests still require the existing owner browser session.
 - Next step: Commit and push this change, verify Render reaches `Live`, then continue only for another explicit provider-timestamp gap or an available authenticated owner session.
+
+### 2026-12-10 08:58 BST — Market-confluence price-path freshness deployment confirmed Live
+- Commit: `eff1dd9` (`Expose price path outcome freshness`) is pushed to `main`.
+- Deployment: Render service `universal-binance-ai-backend-web-1` shows `eff1dd9` as `Live`.
+- Tests: Targeted market-confluence/price-path/signal-performance tests passed `42`; full suite passed `625`; Python compilation and `git diff --check` passed. Production `/health` and `/login` returned `200`; unauthenticated `/dashboard` redirected with `303` to `/login?next=/dashboard`; protected run-all and price-path routes returned `401`.
+- Evidence checked: Price-path responses now expose historical outcome candle freshness from Binance `close_time_ms` while explicitly separating it from saved confluence signal-source freshness. Render deploys page reports `eff1dd9` as Live.
+- Remaining limitation: Price paths remain local OHLC history and may be gapped, partial, pending, or unavailable. Authenticated owner Spot/Futures smoke tests require the existing owner browser session; the existing password was not requested or changed.
+- Next step: Stop this source-specific freshness checkpoint and continue only for another explicit provider-timestamp gap or when the authenticated owner session is available.

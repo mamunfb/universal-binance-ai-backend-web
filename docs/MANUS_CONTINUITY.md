@@ -432,3 +432,11 @@ When making a later update, add a dated entry below rather than deleting histori
 - Evidence checked: `GET /api/v1/history/aggregate-trades/{market}/{symbol}` now reports `source_freshness` from persisted Binance `event_time_ms`, falling back to `trade_time_ms`. Retrieval time is not used as source freshness.
 - Remaining limitation: The route exposes locally captured aggregate trades only and does not provide historical backfill or prove gap-free websocket capture. Authenticated owner Spot/Futures smoke tests still require the existing owner browser session.
 - Next step: Commit and push the aggregate-trades freshness change, verify Render deployment, then repeat public health/auth checks.
+
+### 2026-12-10 08:40 BST — Stored aggregate-trades freshness deployed and smoke-verified
+- Commit: `66a10bb` (`Expose aggregate-trade freshness`), pushed to `main`.
+- Deployment: Render service `universal-binance-ai-backend-web-1` shows `66a10bb` as `Live`.
+- Tests: Targeted aggregate-trades/market-quality/source-freshness tests passed `20`; full suite passed `623`; Python compilation and `git diff --check` passed. Production `/health` returned `200`, `/login` returned `200`, unauthenticated `/dashboard` returned `303` to `/login?next=/dashboard`, and protected `/api/v1/research/run-all` returned `401`.
+- Evidence checked: Stored aggregate-trades history now reports freshness from persisted Binance `event_time_ms`, falling back to `trade_time_ms`. Render confirms the implementation commit is Live.
+- Remaining limitation: Aggregate-trade history is local capture only and does not prove gap-free websocket continuity or complete exchange history. Authenticated owner Spot/Futures smoke tests still require the existing owner browser session; no password was requested or changed.
+- Next step: Continue only with another explicit provider-timestamp freshness gap or an available authenticated owner session.

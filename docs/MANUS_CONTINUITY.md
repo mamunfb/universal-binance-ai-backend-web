@@ -45,7 +45,7 @@ If the Google Docs are unavailable, continue using the repository copies and thi
 - Repository deployed: `mamunfb/universal-binance-ai-backend-web`
 - Branch: `main`
 - Plan: Free (`$0/month`)
-- Latest deployed commit at handoff: `684fa08` (`Expose phase one evidence gap breakdown`)
+- Latest deployed commit at handoff: `2ed9336` (`Record research run export checkpoint`)
 - Latest deployment result: `Deploy succeeded | Live`
 - Render deployment duration observed: about 39.5 seconds.
 - The service root redirects to `/dashboard`; unauthenticated access redirects to `/login?next=/dashboard`.
@@ -168,3 +168,11 @@ When making a later update, add a dated entry below rather than deleting histori
 - Evidence checked: After a successful serial research call, the dashboard enables `Download current run JSON` and downloads the exact current read-only response, including run ID, timestamps, source URLs, missing data, limitations, and blocked status. No server-side replay or fabricated persistence was added.
 - Remaining limitation: The export is available only in the current authenticated browser session; there is still no persisted run-history store for the 20-phase orchestrator.
 - Next step: Smoke-test the deployed dashboard after owner login is configured; continue only with evidence-backed gaps.
+
+### 2026-12-10 06:59 BST — Owner login copied to new Render service
+- Commit: Environment-only Render change; repository code remains at `2ed9336` on `main`.
+- Deployment: Render environment update deployment succeeded and is live at https://universal-binance-ai-backend-web-1.onrender.com. The previous service's owner-login configuration was copied without exposing secret values in GitHub or chat.
+- Tests: Live `/health`, `/login`, and `/docs` returned `200`. Unauthenticated `/dashboard` redirected to `/login?next=/dashboard`. Unauthenticated `/api/v1/research/preflight` returned `401`, confirming the protected route boundary.
+- Evidence checked: The `/login` page contains the POST login form with username and password fields. The deployed service is connected to `mamunfb/universal-binance-ai-backend-web` on `main`, and Render shows the environment-update deployment as `Deployed`.
+- Remaining limitation: The existing owner password was preserved; the plaintext password was not available to this session and was not changed. Binance runtime access remains partial, so research runs must continue to report evidence-backed `BLOCKED`/`INCOMPLETE` states.
+- Next step: The owner can log in at the live service URL using the existing credentials, then perform an authenticated dashboard and Spot/Futures run-all smoke test.

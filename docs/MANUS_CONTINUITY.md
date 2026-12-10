@@ -240,3 +240,11 @@ When making a later update, add a dated entry below rather than deleting histori
 - Evidence checked: Spot and Futures scanners now inspect exchange-provided `closeTime`/`eventTime` values. They report `FRESH`, `STALE`, `FUTURE_TIMESTAMP`, or `UNKNOWN` with the latest exchange timestamp, age, and threshold. USDⓈ-M and COIN-M freshness remains separate.
 - Remaining limitation: If Binance omits event timestamps or the runtime is blocked, freshness remains `UNKNOWN` and the scan remains `BLOCKED`/`INCOMPLETE` as applicable. Retrieval time is never used as market freshness.
 - Next step: Verify Render deployment and live health/auth boundary, then continue the source/freshness audit for non-ticker providers.
+
+### 2026-12-10 07:48 BST — News publication freshness exposed
+- Commit: `dbab751` (`Expose news publication freshness`), pushed to `main`.
+- Deployment: Render auto-deployment triggered; verify the new code build before treating the news freshness field as live.
+- Tests: Targeted news/phase/run-all tests passed `19`; full suite passed `611`. Python compilation, dashboard JavaScript syntax, and `git diff --check` passed.
+- Evidence checked: News Phase 2 and Phase 3 now expose `source_freshness` with latest valid publication time, age, stale threshold, and `FRESH`/`STALE`/`UNKNOWN` status. Missing or invalid publication time remains `UNKNOWN`.
+- Remaining limitation: RSS/Atom coverage is not complete global news coverage, and publication freshness does not verify factual accuracy. Authenticated owner smoke tests still require the existing browser session.
+- Next step: Verify Render deployment and live boundary, then audit on-chain block-time and derivatives-history freshness fields.

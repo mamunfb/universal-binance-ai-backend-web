@@ -184,3 +184,11 @@ When making a later update, add a dated entry below rather than deleting histori
 - Evidence checked: The EVM token-index request body now uses FastAPI's `examples` schema field instead of deprecated `example`. The request payload shape and endpoint behavior remain unchanged.
 - Remaining limitation: The sandbox browser session does not share the owner's login cookie, so authenticated live dashboard controls were not exercised from this session. No password was requested or changed.
 - Next step: Confirm Render serves `ad10dd4`, then continue authenticated Spot/Futures research smoke checks when an authenticated session is available.
+
+### 2026-12-10 07:09 BST — Ordered 20-phase blocked response completed
+- Commit: `32a8a2c` (`Expose blocked records for unexecuted phases`), pushed to `main`.
+- Deployment: Render auto-deployment is expected from the GitHub push; verify the new commit is live before using the updated phase timeline in production.
+- Tests: Targeted research/auth tests passed `20 passed`; the full suite passed `608 passed`. Python compilation and `git diff --check` passed.
+- Evidence checked: A stopped run now keeps `executed_phase_count` equal to the number of phases actually called while returning exactly 20 ordered phase records. Unexecuted phases are explicitly `BLOCKED` with `BLOCKED_BY_PREREQUISITE`, `PREREQUISITE_PHASE_NOT_COMPLETED`, and no fabricated source or market data.
+- Remaining limitation: The first blocked/incomplete prerequisite still stops execution; the added records describe non-execution only. Authenticated live dashboard controls remain unavailable to this sandbox browser session.
+- Next step: Verify Render serves `32a8a2c`, then run authenticated Spot and Futures smoke checks when the authenticated session is available.

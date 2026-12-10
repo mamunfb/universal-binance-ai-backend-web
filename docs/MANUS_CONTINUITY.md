@@ -176,3 +176,11 @@ When making a later update, add a dated entry below rather than deleting histori
 - Evidence checked: The `/login` page contains the POST login form with username and password fields. The deployed service is connected to `mamunfb/universal-binance-ai-backend-web` on `main`, and Render shows the environment-update deployment as `Deployed`.
 - Remaining limitation: The existing owner password was preserved; the plaintext password was not available to this session and was not changed. Binance runtime access remains partial, so research runs must continue to report evidence-backed `BLOCKED`/`INCOMPLETE` states.
 - Next step: The owner can log in at the live service URL using the existing credentials, then perform an authenticated dashboard and Spot/Futures run-all smoke test.
+
+### 2026-12-10 07:05 BST — FastAPI schema warning removed
+- Commit: `ad10dd4` (`Replace deprecated FastAPI body example`), pushed to `main`.
+- Deployment: Render auto-deployment is expected from the GitHub push; verify the new commit is live before treating the production schema as updated.
+- Tests: Targeted auth and research run-all tests passed `19 passed`; the full suite passed `607 passed` with no warning. Python compilation and `git diff --check` passed.
+- Evidence checked: The EVM token-index request body now uses FastAPI's `examples` schema field instead of deprecated `example`. The request payload shape and endpoint behavior remain unchanged.
+- Remaining limitation: The sandbox browser session does not share the owner's login cookie, so authenticated live dashboard controls were not exercised from this session. No password was requested or changed.
+- Next step: Confirm Render serves `ad10dd4`, then continue authenticated Spot/Futures research smoke checks when an authenticated session is available.

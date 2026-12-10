@@ -192,3 +192,11 @@ When making a later update, add a dated entry below rather than deleting histori
 - Evidence checked: A stopped run now keeps `executed_phase_count` equal to the number of phases actually called while returning exactly 20 ordered phase records. Unexecuted phases are explicitly `BLOCKED` with `BLOCKED_BY_PREREQUISITE`, `PREREQUISITE_PHASE_NOT_COMPLETED`, and no fabricated source or market data.
 - Remaining limitation: The first blocked/incomplete prerequisite still stops execution; the added records describe non-execution only. Authenticated live dashboard controls remain unavailable to this sandbox browser session.
 - Next step: Verify Render serves `32a8a2c`, then run authenticated Spot and Futures smoke checks when the authenticated session is available.
+
+### 2026-12-10 07:25 BST — Phase execution timestamps preserved
+- Commit: `be00faa` (`Record fallback timestamps for research phases`), pushed to `main`.
+- Deployment: Render auto-deployment is expected from the GitHub push; verify the new commit is live before using the timestamp fallback in production.
+- Tests: Targeted research/auth tests passed `21 passed`; the full suite passed `609 passed`. Python compilation and `git diff --check` passed.
+- Evidence checked: Each executed phase now retains its provider-reported `generated_at_utc` when present, or receives the orchestrator's UTC start timestamp when the phase omits one. Unexecuted blocked prerequisite records continue to show no fabricated timestamp.
+- Remaining limitation: A fallback timestamp records execution time, not proof that every upstream data source returned fresh data. Source URLs, missing data, and limitations remain separate evidence fields.
+- Next step: Verify Render serves `be00faa`, then continue authenticated Spot/Futures run-all smoke checks when the authenticated session is available.

@@ -312,3 +312,11 @@ When making a later update, add a dated entry below rather than deleting histori
 - Evidence checked: Persisted USDⓈ-M funding history now reports `source_freshness` from stored Binance `funding_time_ms`. The route does not use retrieval time as source freshness.
 - Remaining limitation: The stored route covers USDⓈ-M local history only and does not prove complete exchange history. Authenticated owner Spot/Futures smoke tests still require the existing owner browser session.
 - Next step: Continue with another provider-timestamp audit only where the timestamp semantics are explicit. Preserve `UNKNOWN` where a provider omits timestamps.
+
+### 2026-12-10 08:15 BST — Futures kline close-time freshness added
+- Commit: Pending; USDⓈ-M and COIN-M direct kline freshness change is prepared for the next commit.
+- Deployment: Not deployed yet.
+- Tests: Targeted futures/funding/source/provider tests passed `34`; full suite passed `621`; Python compilation and `git diff --check` passed.
+- Evidence checked: Direct Futures kline routes read Binance kline array close time at index `6` and expose `source_freshness`. USDⓈ-M and COIN-M remain separate. Missing or malformed close timestamps produce `UNKNOWN`.
+- Remaining limitation: A three-hour operational threshold describes source age only; it does not prove gap-free candle history. Authenticated owner Spot/Futures smoke tests still require the existing owner browser session.
+- Next step: Commit and push the kline freshness change, verify Render deployment, then repeat production health/auth checks.

@@ -2710,7 +2710,13 @@ async def usdm_klines(
     except Exception as exc:
         raise HTTPException(status_code=502, detail={"status": "FAILED", "error": str(exc)}) from exc
     return {"status": "COMPLETED", "source": "Binance USD-M Futures public REST API",
-            "symbol": symbol.upper(), "interval": interval, "count": len(rows), "klines": rows}
+            "symbol": symbol.upper(), "interval": interval, "count": len(rows), "klines": rows,
+            "source_freshness": assess_timestamp_freshness(
+                [{"closeTime": row[6]} for row in rows if isinstance(row, (list, tuple)) and len(row) > 6],
+                timestamp_keys=("closeTime",),
+                stale_after_ms=3 * 60 * 60_000,
+                timestamp_label="Binance kline close timestamp",
+            )}
 
 
 @app.get("/api/v1/markets/futures/coinm/klines/{symbol}", tags=["markets"])
@@ -2727,7 +2733,13 @@ async def coinm_klines(
     except Exception as exc:
         raise HTTPException(status_code=502, detail={"status": "FAILED", "error": str(exc)}) from exc
     return {"status": "COMPLETED", "source": "Binance COIN-M Futures public REST API",
-            "symbol": symbol.upper(), "interval": interval, "count": len(rows), "klines": rows}
+            "symbol": symbol.upper(), "interval": interval, "count": len(rows), "klines": rows,
+            "source_freshness": assess_timestamp_freshness(
+                [{"closeTime": row[6]} for row in rows if isinstance(row, (list, tuple)) and len(row) > 6],
+                timestamp_keys=("closeTime",),
+                stale_after_ms=3 * 60 * 60_000,
+                timestamp_label="Binance kline close timestamp",
+            )}
 
 
 @app.get("/api/v1/history/order-book/status", tags=["history"])

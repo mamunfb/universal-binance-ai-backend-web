@@ -25,6 +25,9 @@ class FakeProvider:
     async def open_interest(self, symbol):
         return {"symbol": symbol, "openInterest": "10", "time": 1_999_700_000}
 
+    async def klines(self, symbol, interval="1h", limit=500):
+        return [[1_999_600_000, "100", "101", "99", "100.5", "10", 1_999_700_000]]
+
 
 def test_coin_m_history_reports_source_freshness(monkeypatch):
     monkeypatch.setattr(main, "get_futures_provider", lambda market: FakeProvider(market))
@@ -48,6 +51,24 @@ def test_coin_m_open_interest_snapshot_reports_source_freshness(monkeypatch):
 def test_coin_m_premium_index_reports_provider_timestamp_freshness(monkeypatch):
     monkeypatch.setattr(main, "get_futures_provider", lambda market: FakeProvider(market))
     response = client.get("/api/v1/markets/futures/COIN_M/premium-index/BTCUSD_PERP")
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["source_freshness"]["status"] == "STALE"
+    assert payload["source_freshness"]["latest_source_timestamp_ms"] == 1_999_700_000
+
+
+def test_usdm_klines_reports_close_timestamp_freshness(monkeypatch):
+    monkeypatch.setattr(main, "get_futures_provider", lambda market: FakeProvider(market))
+    response = client.get("/api/v1/markets/futures/usdm/klines/BTCUSDT")
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["source_freshness"]["status"] == "STALE"
+    assert payload["source_freshness"]["latest_source_timestamp_ms"] == 1_999_700_000
+
+
+def test_coin_m_klines_reports_close_timestamp_freshness(monkeypatch):
+    monkeypatch.setattr(main, "get_futures_provider", lambda market: FakeProvider(market))
+    response = client.get("/api/v1/markets/futures/coinm/klines/BTCUSD_PERP")
     assert response.status_code == 200
     payload = response.json()
     assert payload["source_freshness"]["status"] == "STALE"

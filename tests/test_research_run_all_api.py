@@ -126,6 +126,7 @@ def test_run_all_exposes_run_identity_timezone_and_phase_evidence(monkeypatch):
     assert phase["generated_at_utc"] == "2026-12-10T00:00:00+00:00"
     assert phase["source_urls"] == ["https://api.binance.com/api/v3/exchangeInfo"]
     assert phase["missing_data"] == ["order_book_depth"]
+    assert phase["freshness"] == "UNKNOWN"
 
 def test_run_all_records_orchestrator_timestamp_when_phase_omits_one(monkeypatch):
     async def blocked_phase_one(**kwargs):
@@ -140,3 +141,4 @@ def test_run_all_records_orchestrator_timestamp_when_phase_omits_one(monkeypatch
     assert phase["phase_completed_at_utc"].endswith("+00:00")
     assert phase["phase_duration_ms"] >= 0
     assert payload["phase_results"][1]["phase_started_at_utc"] is None
+    assert payload["phase_results"][1]["freshness"] == "NOT_EXECUTED"

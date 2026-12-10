@@ -1240,6 +1240,7 @@ async def research_run_all(
             "phase_completed_at_utc": phase_completed_at,
             "phase_duration_ms": phase_duration_ms,
             "generated_at_utc": result.get("generated_at_utc") or phase_started_at,
+            "freshness": result.get("freshness", "UNKNOWN"),
             "source_urls": result.get("source_urls", []),
             "missing_data": result.get("missing_metrics", result.get("missing_data", [])),
             "limitations": result.get("limitations", []),
@@ -1266,6 +1267,7 @@ async def research_run_all(
                 "phase_completed_at_utc": None,
                 "phase_duration_ms": None,
                 "generated_at_utc": None,
+                "freshness": "NOT_EXECUTED",
                 "source_urls": [],
                 "missing_data": ["prerequisite_phase_not_completed"],
                 "limitations": [
